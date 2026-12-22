@@ -471,7 +471,7 @@ def spawn_areas():
     M.detail(box(800, -420, 140, 1000, -60, 146, P['roof'] if GREY else R('awning_red')), [box(804 - 4, y - 4, 0, 804 + 4, y + 4, 140, P['side']) for y in (-414, -66)])
     cover(723, -250, 0, 10, 148, 120); cover(679, -200, 0, 78, 8, 112); cover(-706, -368, 0, 40, 40, 128); cover(715, 218, 0, 132, 10, 112); cover(657, 175, 0, 10, 78, 112); cover(716, 354, 0, 40, 40, 128); cover(-715, -218, 0, 132, 10, 112)
     M.add(box(632, 56, 0, 656, 136, 184, cw))                 # closes the sliver between the round wall and the yard
-    cover(700, -440, 0, 64, 64, 64); cover(700, -497, 0, 64, 48, 48)
+    cover(766, -497, 0, 64, 64, 64); cover(700, -497, 0, 64, 48, 48)          # pushed to the wall: traffic both ways squeezes past the screen here
 
 
 # ------------------------------------------------------ boundary, ring, gates

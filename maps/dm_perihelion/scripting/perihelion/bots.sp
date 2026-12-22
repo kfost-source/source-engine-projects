@@ -102,6 +102,16 @@ bool Bot_Free(int c, float now, int &buttons, float vel[3], const float ang[3])
     return true;
 }
 
+/* Standing on a zone that is not safely ours is playing the objective, not being stuck. */
+static bool Bot_Holding(int c)
+{
+    if (g_State != ST_LIVE) return false;
+    if (g_Mode == MODE_HP) return g_HardN > 0 && Zone_Has(g_Hard[g_HpActive], c);
+    if (g_Mode != MODE_DOM) return false;
+    int team = GetClientTeam(c);
+    for (int i = 0; i < g_DomN; i++) if (Zone_Has(g_Dom[i], c)) return g_Dom[i].owner != team || g_Dom[i].prog < 1.0 || (team == 2 ? g_Dom[i].nCT : g_Dom[i].nT) > 0;
+    return false;
+}
 void Bots_Second(float now)
 {
     Bots_Balance();
@@ -115,7 +125,7 @@ void Bots_Think(int c, float now)
     if (g_State == ST_END || g_State == ST_RESTART || g_hBotStop.BoolValue) { g_BotPos[c] = p; g_BotStill[c] = now; return; }     // frozen on purpose
     bool busy = Bot_Attacking(c);
     float dx = p[0] - g_BotPos[c][0], dy = p[1] - g_BotPos[c][1];                                  // hopping or shuffling on one spot counts as still
-    if (busy || dx * dx + dy * dy > 110.0 * 110.0 || FloatAbs(p[2] - g_BotPos[c][2]) > 120.0) { g_BotPos[c] = p; g_BotStill[c] = now; }
+    if (busy || Bot_Holding(c) || dx * dx + dy * dy > 110.0 * 110.0 || FloatAbs(p[2] - g_BotPos[c][2]) > 120.0) { g_BotPos[c] = p; g_BotStill[c] = now; }
     float still = now - g_BotStill[c];
     if (still >= 9.0) {                                           // did not react to being sent: move it
         g_BotRelocated++; int i = Spawns_Pick(c); for (int k = 0; k < 4 && i >= 0 && GetVectorDistance(g_SpPos[i], p) < 300.0; k++) i = Spawns_Pick(c);     // somewhere else, not the same corner

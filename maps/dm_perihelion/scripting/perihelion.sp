@@ -107,13 +107,15 @@ void Match_Begin()
     GameRules_SetProp("m_iRoundTime", cvTime.IntValue); GameRules_SetPropFloat("m_fRoundStartTime", now);    // the stock clock shows match time
     Stats_Line("M,%s,%s,%d", MODE_KEY[g_Mode], g_Large ? "large" : "small", n);
     LogMessage("match %d: %s, %s layout, %d players", g_Matches, MODE_KEY[g_Mode], g_Large ? "large" : "small", n);
+    int at[MAXPLAYERS + 1]; bool placed[MAXPLAYERS + 1];
     for (int c = 1; c <= MaxClients; c++) {
         if (!IsClientInGame(c) || GetClientTeam(c) < 2) continue;
         SetEntProp(c, Prop_Data, "m_iFrags", 0); SetEntProp(c, Prop_Data, "m_iDeaths", 0);
         if (!IsPlayerAlive(c)) { g_RespawnAt[c] = now + 0.05; continue; }
-        int i = Spawns_PickStart(c); if (i >= 0) Spawns_Place(c, i);
-        Stats_Spawn(c, 0.0, i); Fresh(c);
+        at[c] = Spawns_PickStart(c); if (at[c] >= 0) Spawns_Place(c, at[c]);
+        Fresh(c); placed[c] = true;
     }
+    for (int c = 1; c <= MaxClients; c++) if (placed[c]) Stats_Spawn(c, 0.0, at[c]);          // once everyone has been moved, or the log compares against old positions
 }
 void Match_End()
 {

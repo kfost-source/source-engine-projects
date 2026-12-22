@@ -135,8 +135,8 @@ G.rect(-1500, -1220, 1100, -960, -48, 'ground')
 
 def plaza_steps():
     st = P['step']
-    stairs(-160, 40, -80, 168, PLAZA, 0, 'w', st)        # lodge courtyard
-    stairs(80, -168, 160, -40, PLAZA, 0, 'e', st)        # garage forecourt
+    stairs(-160, -116, -96, 0, PLAZA, 0, 'w', st)        # lodge courtyard
+    stairs(96, 0, 160, 116, PLAZA, 0, 'e', st)        # garage forecourt
     stairs(-400, -264, -280, -184, PLAZA, 0, 'n', st)    # lodge front
     stairs(280, 184, 400, 264, PLAZA, 0, 's', st)        # diner front
     stairs(-640, -380, -560, -220, PLAZA, 0, 'w', st)    # west apron
@@ -163,22 +163,22 @@ def lodge():
     X0, X1, Y0, Y1 = -640, -400, -120, 560       # west wing
     NX, NY = -160, 340                           # east end and south face of the north wing
     # west wing shell, both storeys in one wall so holes line up
-    M.add(wall('y', X0, X0 + 16, Y0, Y1, 0, UCEIL, ext(w=w), [(164, 228, 0, DOOR)]))
+    M.add(wall('y', X0, X0 + 16, Y0, Y1, 0, UCEIL, ext(w=w), [(190, 254, 0, DOOR)]))
     M.add(wall('x', Y0, Y0 + 16, X0 + 16, X1 - 16, 0, UCEIL, ext(s=w),
                [(-560, -464, 0, DOOR), (-560, -480, FF, FF + DOOR)]))
     M.add(wall('x', Y1 - 16, Y1, X0 + 16, NX - 16, 0, UCEIL, ext(n=w),
                [(-560, -480, 36, 104), (-560, -480, FF + 32, FF + 104), (-320, -240, 60, 112), (-320, -240, FF + 32, FF + 104)]))
     M.add(wall('y', X1 - 16, X1, Y0, Y1 - 16, 0, UCEIL, ext(e=w),
-               [(-40, 40, 0, DOOR), (170, 234, 0, DOOR), (274, 338, 0, DOOR), (400, 500, 0, 100),
+               [(-40, 40, 0, DOOR), (190, 254, 0, DOOR), (400, 500, 0, 100),
                 (24, 88, FF, FF + DOOR), (166, 230, FF, FF + DOOR), (274, 338, FF, FF + DOOR), (420, 500, FF, FF + 96)]))
     # north wing shell
     M.add(wall('x', NY, NY + 16, X1, NX, 0, UCEIL, ext(s=w),
                [(-300, -236, 0, DOOR), (-300, -236, FF, FF + DOOR), (-220, -184, 40, 104), (-370, -326, FF + 36, FF + 100)]))
     M.add(wall('y', NX - 16, NX, NY + 16, Y1, 0, UCEIL, ext(e=w), [(462, 526, DECK, DECK + 72)]))
     # partitions
-    for z, hs in ((0, ((-500, -436, 0, DOOR),)), (FF, ())):
-        M.add(wall('x', 120, 128, X0 + 16, X1 - 16, z, z + (CEIL if z == 0 else 120), wi, hs))
-    M.add(wall('x', 264, 272, X0 + 16, X1 - 16, 0, CEIL, wi))
+    M.add(wall('x', 168, 176, X0 + 16, X1 - 16, 0, CEIL, wi, [(-500, -436, 0, DOOR)]))      # lobby | laundry
+    M.add(wall('x', 304, 312, X0 + 16, X1 - 16, 0, CEIL, wi, [(-540, -476, 0, DOOR)]))      # laundry | guest room 1
+    M.add(wall('x', 120, 128, X0 + 16, X1 - 16, FF, UCEIL, wi))                             # flat | guest room 3
     M.add(wall('x', 264, 272, X0 + 16, X1 - 16, FF, UCEIL, wi, [(-600, -520, FF, FF + 92)]))
     # slabs. The lobby stair needs an opening above its upper half
     fm = mats(P['side'], top=fl, bottom=wi)
@@ -211,8 +211,8 @@ def lodge():
     M.detail(ring(-430, -78, 60, 76, 0, 40, P['cover'], 6, 90, 180))
     # furniture stand-ins
     cover(-600, 520, 0, 36, 40, 24); cover(-440, 300 + 230, 0, 40, 28, 40); cover(-350, 530, 0, 90, 28, 24)
-    cover(-590, 246, 0, 56, 32, 40); cover(-520, 140, 0, 60, 22, 36)
-    cover(-470, -20, FF, 60, 28, 36); cover(-596, 230, FF, 40, 60, 24); cover(-600, 500, FF, 40, 80, 24); cover(-200, 520, FF, 44, 40, 24)
+    cover(-596, 284, 0, 56, 36, 40); cover(-440, 286, 0, 44, 32, 40)
+    cover(-436, 60, FF, 36, 70, 36); cover(-596, 230, FF, 40, 60, 24); cover(-600, 500, FF, 40, 80, 24); cover(-200, 520, FF, 44, 40, 24)
     M.add(box(X0, Y0, ROOF, X1 + 80, Y1, SKY, CLIP), box(X1 + 80, NY - 80, ROOF, NX, Y1, SKY, CLIP))
     for x, y in ((-520, 0), (-520, 196), (-520, 410), (-280, 450)):
         lamp(x, y, CEIL - 12); lamp(x, y, UCEIL - 14)
@@ -266,7 +266,7 @@ def diner():
     # climbing crates by the lounge drop
     M.detail(ring(cx, cy, 80, 96, 0, 40, P['cover'], 8, 150, 270))
     cover(210, -455, 0, 48, 90, 48); cover(400, -470, 0, 40, 30, 40); cover(500, -420, 0, 40, 90, 38); cover(480, -540, FF, 40, 24, 48)
-    cover(500, -300, FF, 60, 36, 48); cover(cx, cy, FF, 70, 70, 30, 45)
+    cover(474, -300, FF, 36, 60, 48); cover(cx, cy, FF, 70, 70, 30, 45)
     M.add(cylinder(cx, cy, DR + 8, ROOF, SKY, CLIP, 24, 0), box(GX0, KY0, ROOF, KX1, KY1, SKY, CLIP), box(KX0, KY1, ROOF, KX1, -128, SKY, CLIP))
     for x, y in ((540, -230), (500, -470), (cx, cy)): lamp(x, y, CEIL - 12, '220 236 255'); lamp(x, y, UCEIL - 14, '255 190 170')
     lamp(240, -440, UCEIL - 20, '220 236 255'); lamp(300, -520, CEIL - 10, '220 236 255', 150)
@@ -298,7 +298,8 @@ def monorail():
         if a[2] - PLAZA > 6:
             M.detail(beam((b[0], b[1], PLAZA + 1), (a[0], a[1], a[2] - 1), wd, max(12, a[2] - PLAZA), P['pylon']))
     # fallen pylon leans on the roof and doubles as the way up
-    M.detail(beam((-112, -330, PLAZA), (36, -121, 66), 44, 30, P['pylon']))
+    e = at(-110, 30, 114); g = at(-110, 30 + 290, 0)
+    M.detail(beam((g[0], g[1], PLAZA), e, 80, 30, P['pylon']))
     # toppled neon sign
     cover(100, 170, PLAZA, 170, 22, 58, 12)
     # plaza cover
@@ -311,8 +312,8 @@ def open_areas():
     # lodge courtyard and garage forecourt
     cover(-250, 230, 0, 96, 40, 40); cover(-250, -40, 0, 40, 110, 44); cover(-215, 90, 0, 40, 40, 44)
     cover(250, -240, 0, 110, 40, 44); cover(236, 40, 0, 40, 110, 44); cover(220, -90, 0, 36, 64, 60)
-    rail(-168, 176, -160, 256, 0, 36); rail(-168, -110, -160, 30, 0, 36)
-    rail(160, -256, 168, -176, 0, 36); rail(160, -30, 168, 110, 0, 36)
+    rail(-168, 200, -160, 262, 0, 36); rail(-168, 20, -160, 140, 0, 36)
+    rail(160, -300, 168, -200, 0, 36); rail(160, -140, 168, -20, 0, 36)
     # pool deck: cabanas break the long sightline, parapet towards the plaza
     for x, y, d in ((170, 700, 1), (720, 650, 1), (470, 706, 1)):
         M.detail(box(x - 56, y - 44, DECK, x - 50, y + 44, DECK + 96, P['block']), box(x + 50, y - 44, DECK, x + 56, y + 44, DECK + 96, P['block']),
@@ -400,7 +401,7 @@ def ring_areas():
 CORE_SPAWNS = [  # x, y, yaw
     # lodge side
     (-940, 0, 0), (-860, 60, 0), (-740, 120, 0), (-920, 470, 90), (-720, 500, 0), (-900, 660, 0), (-700, 660, 0), (-960, -300, 0), (-900, -200, 0),
-    (-590, 330, 0), (-480, 470, 0), (-330, 450, 270), (-470, 60, 0), (-590, 180, 0), (-480, 180, 0),
+    (-590, 350, 0), (-480, 470, 0), (-330, 450, 270), (-470, 60, 0), (-560, 240, 0), (-470, 215, 0),
     # upper lodge
     (-470, 60, 0, FF), (-460, 200, 0, FF), (-480, 420, 0, FF), (-280, 460, 270, FF),
     # diner side

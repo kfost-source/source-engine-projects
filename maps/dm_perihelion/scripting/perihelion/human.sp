@@ -14,7 +14,7 @@ float g_HuRetreatNext[MAXPLAYERS + 1], g_HuIgnoreEnd[MAXPLAYERS + 1], g_HuLookAt
 float g_HuSeenAt[MAXPLAYERS + 1], g_HuSeenPos[MAXPLAYERS + 1][3], g_HuActAt[MAXPLAYERS + 1];                       // last sight of the enemy, and when to do something about losing it
 float g_HuGoal[MAXPLAYERS + 1][3], g_HuGoalAt[MAXPLAYERS + 1];
 bool g_HuFight[MAXPLAYERS + 1], g_HuSee[MAXPLAYERS + 1], g_HuBlockL[MAXPLAYERS + 1], g_HuBlockR[MAXPLAYERS + 1], g_HuMoving[MAXPLAYERS + 1], g_HuSkip[MAXPLAYERS + 1], g_HuRevenge[MAXPLAYERS + 1];
-int g_HuTick[12], g_HuCount[7];                                       // fell back, looked at shots, held, went along, chased, circled, kept the angle
+int g_HuCount[7];                                       // fell back, looked at shots, held, went along, chased, circled, kept the angle
 
 void Human_Init(GameData gd)
 {
@@ -165,13 +165,12 @@ bool Human_Cmd(int c, int &buttons, float vel[3], const float ang[3])
 {
     if (g_State != ST_LIVE || !Human_On(c) || g_HuP[c] < 0 || g_hBotStop.BoolValue) return false;
     float now = GetGameTime(); if (now >= g_HuThink[c]) Think(c, now, ang);
-    if (g_HuSkip[c]) { g_HuTick[0]++; return false; }
+    if (g_HuSkip[c]) return false;
     bool ground = (GetEntityFlags(c) & FL_ONGROUND) != 0;
     if (!g_HuFight[c] || !g_HuSee[c]) {
         float sp = SquareRoot(vel[0] * vel[0] + vel[1] * vel[1]);
-        g_HuTick[g_HuFight[c] ? 1 : 2]++; if (buttons & IN_SPEED) g_HuTick[3]++;
         if (sp < 20.0) {
-            g_HuTick[g_HuFight[c] ? 4 : 5]++; g_HuRunFrom[c] = now;
+            g_HuRunFrom[c] = now;
             if (!g_HuFight[c] || g_HuSeenAt[c] == 0.0) return false;
             if (now >= g_HuFlip[c]) {                                  // peek and shuffle at the corner instead of freezing
                 g_HuMoving[c] = GetURandomFloat() < 0.35 + 0.45 * g_HuT[c][T_STRAFE]; g_HuFlip[c] = now + (g_HuMoving[c] ? GetRandomFloat(0.14, 0.42) : GetRandomFloat(0.2, 0.7)); g_HuDir[c] = -g_HuDir[c];
@@ -185,7 +184,6 @@ bool Human_Cmd(int c, int &buttons, float vel[3], const float ang[3])
         if (now >= g_HuJumpAt[c] && now - g_HuRunFrom[c] > 1.2 && ground) { g_HuJumpAt[c] = now + GetRandomFloat(6.0, 18.0) / FloatMax(0.1, g_HuT[c][T_JUMP] * 3.5); buttons |= IN_JUMP; ch = true; }
         return ch;
     }
-    g_HuTick[6]++; if (vel[0] * vel[0] + vel[1] * vel[1] < 400.0) g_HuTick[7]++; if (buttons & IN_ATTACK) g_HuTick[8]++;
     if (now >= g_HuStyleEnd[c]) Roll(c, now);
     int s = g_HuStyle[c]; float side, fwd = vel[0]; bool fire = true;
     if (now >= g_HuFlip[c]) {
@@ -195,7 +193,7 @@ bool Human_Cmd(int c, int &buttons, float vel[3], const float ang[3])
         if (first && s == S_JUMP && ground) buttons |= IN_JUMP;
     }
     if (g_HuDir[c] > 0 ? g_HuBlockR[c] : g_HuBlockL[c]) g_HuDir[c] = -g_HuDir[c];
-    bool stuck = g_HuBlockL[c] && g_HuBlockR[c]; if (stuck) g_HuTick[9]++; if (s == S_TAP && !g_HuMoving[c]) g_HuTick[10]++; if (s == S_CROUCH) g_HuTick[11]++;
+    bool stuck = g_HuBlockL[c] && g_HuBlockR[c];
     side = stuck ? 0.0 : 250.0 * float(g_HuDir[c]);
     switch (s) {
         case S_TAP: { if (g_HuMoving[c]) { fire = g_HuDist[c] < 500.0; } else { side = 0.0; fwd = 0.0; } }      // step, stop, shoot

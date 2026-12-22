@@ -80,8 +80,29 @@ ROOMS = {'lobby': (-500, 0, 0), 'laundry': (-520, 230, 0), 'guest 1': (-520, 400
   'walkway': (-360, 120, 136), 'balcony': (-520, -150, 136), 'dining': (440, 40, 0), 'kitchen': (500, -340, 0), 'garage': (260, -430, 0), 'lounge': (420, 30, 136), 'storeroom': (500, -240, 136), 'loft': (240, -520, 136), 'catwalk': (400, -280, 136),
   'car': (0, 0, -36), 'car roof': (60, -90, 60), 'pool deep': (600, 600, -64), 'pool shallow': (380, 560, 0), 'deck': (700, 500, 48), 'alley east': (300, -660, 0), 'alley west': (-500, -500, 0), 'garden': (-820, 300, 0), 'yard': (820, -300, 0)}
 RINGS = {'back court': (-1400, 0, 0), 'maintenance': (400, 850, 0), 'truck lot': (1150, -300, 0), 'wash': (-300, -1100, -48)}
+def lanes(A):
+    """Shortest walk from every floor area of a lane into each other lane, and the separate places where lanes touch."""
+    import statistics, pace
+    core = [A[i] for i in reach(A, at(A, -850, 200, 2).id, CORE)]; L = {a.id: pace.lane(*a.c()) for a in core}; big = [a for a in core if (a.x1 - a.x0) * (a.y1 - a.y0) > 2000]
+    for f in ('deck', 'plaza', 'alley'):
+        for t in ('deck', 'plaza', 'alley'):
+            if f == t: continue
+            r = []
+            for a in big:
+                if L[a.id] != f: continue
+                c = a.c(); D = {a.id: 0}; P = {a.id: c}; H = [(0, a.id)]
+                while H:
+                    d, i = heapq.heappop(H)
+                    if L.get(i) == t: r.append((d / 250, c)); break
+                    if d > D[i]: continue
+                    for j in A[i].con:
+                        if j not in L: continue
+                        q = cross(A[i], A[j], P[i]); e = d + math.dist(P[i][:2], q[:2])
+                        if e < D.get(j, 1e9): D[j] = e; P[j] = q; heapq.heappush(H, (e, j))
+            w = max(r); print(f'{f:6s} to {t:6s} median {statistics.median(x[0] for x in r):.2f} s, 90% {sorted(x[0] for x in r)[int(len(r) * .9)]:.2f} s, longest {w[0]:.2f} s from {tuple(map(round, w[1]))}')
 def main():
     I = {}; A = load(sys.argv[1], I); print(I)
+    if sys.argv[2:3] == ['lanes']: return lanes(A)
     T, C = (-850, 200, 2), (850, -200, 2)
     big = at(A, *T); assert big
     full, core = reach(A, big.id), reach(A, big.id, CORE); back = [a.id for a in A.values() if a.id in full and big.id not in reach(A, a.id)] if len(A) < 6000 else []

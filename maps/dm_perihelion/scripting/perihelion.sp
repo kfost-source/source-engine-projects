@@ -146,7 +146,9 @@ int FindNamed(const char[] cls, const char[] name, int from = -1)
 }
 void Gates_Apply()                                                    // brushes stop players, blockers tell the bots
 {
-    int e = -1; while ((e = FindNamed("func_brush", "ph_gate", e)) != -1) AcceptEntityInput(e, g_Large ? "Disable" : "Enable");
+    int e = -1; while ((e = FindEntityByClassname(e, "func_buyzone")) != -1) AcceptEntityInput(e, "Kill");
+    e = -1; while ((e = FindNamed("logic_script", "ph_local", e)) != -1) AcceptEntityInput(e, "Kill");          // the map's own respawns are for games without this plugin
+    e = -1; while ((e = FindNamed("func_brush", "ph_gate", e)) != -1) AcceptEntityInput(e, g_Large ? "Disable" : "Enable");
     e = -1; while ((e = FindNamed("func_nav_blocker", "ph_gate_nav", e)) != -1) AcceptEntityInput(e, g_Large ? "UnblockNav" : "BlockNav");
     Bots_CloseRing(!g_Large);
 }
@@ -300,7 +302,6 @@ public Action Cmd_Kc(int a)
     for (int c = 1; c <= MaxClients; c++) { seen += g_KcSeen[c]; if (g_Kc[c].active) views++; if (IsClientInGame(c)) { t[GetClientTeam(c)]++; if (IsPlayerAlive(c)) alive++; } }
     PrintToServer("killcams running %d (counter %d), ghosts in use %d, pooled %d, killcams served %d, watchdog rescues %d, edicts %d", views, g_KcActive, g, made, seen, g_Rescues, GetEntityCount());
     PrintToServer("state %d mode %s layout %s score %d:%d, teams %d v %d (%d alive), spawns %d (in view %d, fallback %d), idle %d, relocated %d, closed nav areas %d, settings %d, bots fell back %d, looked at shots %d, held %d, went along %d, chased %d, circled %d, kept the angle %d", g_State, MODE_KEY[g_Mode], g_Large ? "large" : "small", g_Score[2], g_Score[3], t[2], t[3], alive, g_SpPicks, g_SpInView, g_SpFallback, g_BotIdle, g_BotRelocated, g_NavClosed, g_Settings, g_HuCount[0], g_HuCount[1], g_HuCount[2], g_HuCount[3], g_HuCount[4], g_HuCount[5], g_HuCount[6]);
-    char hu[160]; for (int i = 0; i < sizeof(g_HuTick); i++) Format(hu, sizeof(hu), "%s %d", hu, g_HuTick[i]); PrintToServer("human ticks%s", hu);
     return Plugin_Handled;
 }
 public Action Cmd_Perf(int a)

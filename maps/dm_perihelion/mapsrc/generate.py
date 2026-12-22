@@ -498,7 +498,7 @@ def boundary():
         M.add(box(t[0], t[1], z - 8 if z else 0, t[2], t[3], z + 8, P['side']))
         q = ((r[0] + r[2]) / 2 - 4, r[1] + 8, (r[0] + r[2]) / 2 + 4, r[3] - 8) if s in 'we' else (r[0] + 8, (r[1] + r[3]) / 2 - 4, r[2] - 8, (r[1] + r[3]) / 2 + 4)
         # -2 is TEAM_ANY in this build; with -1 the engine drops the block at its re-test a few seconds into the round
-        M.ent('func_nav_blocker', solids=[box(q[0], q[1], z, q[2], q[3], z + 60, TRIGGER)], targetname='ph_gate_nav', teamToBlock='-2', StartDisabled='1')
+        M.ent('func_nav_blocker', solids=[box(q[0], q[1], z, q[2], q[3], z + 60, TRIGGER)], targetname='ph_gate_nav', teamToBlock='-2', StartDisabled='0')      # gates start shut, so bots keep out of the ring without the plugin too
     # outer edge
     c = P['cliff']
     back = 40 if not GREY else 0                              # displaced rock face in front of a sealing slab
@@ -603,6 +603,9 @@ HARD = [('Monorail', 0, 0, PLAZA), ('Diner', DC[0], DC[1], 0), ('Pool deck', 60,
 def entities():
     for cls, L in (('info_player_terrorist', START_T), ('info_player_counterterrorist', START_CT)):
         for x, y, a in L: M.ent(cls, (x, y, 2), (0, a, 0))
+    # for a plain local game without the plugin, which removes these
+    M.ent('logic_script', (0, 0, 320), targetname='ph_local', vscripts='ph_local', thinkfunction='PH_Think')
+    M.ent('func_buyzone', solids=[box(-1000, -110, 0, -640, 560, 120, TRIGGER)], TeamNum='2'); M.ent('func_buyzone', solids=[box(640, -560, 0, 1000, 110, 120, TRIGGER)], TeamNum='3')
     M.ent('light_environment', (0, 0, 700), (0, 215, 0), pitch='-27', _light='255 190 122 760', _ambient='156 162 198 340',
           _lightHDR='-1 -1 -1 1', _lightscaleHDR='1', _ambientHDR='-1 -1 -1 1', _AmbientScaleHDR='1', SunSpreadAngle='2')
     M.ent('shadow_control', (0, 0, 690), (24, 215, 0), color='92 88 104', distance='90')
@@ -610,6 +613,10 @@ def entities():
     M.ent('info_target', (0, 0, 300), targetname='ph_centre')
 
 
+def local_script(path):
+    """The map's own respawn script for a plain local game, with the core spawn points filled in."""
+    s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ph_local.nut')).read(); assert s.count('/*POINTS*/') == 1
+    open(path, 'w').write(s.replace('/*POINTS*/', ', '.join(f'[{p[0]}, {p[1]}, {(p[3] if len(p) > 3 else 0) + 2}, {p[2]}]' for p in CORE_SPAWNS)))
 def spawn_config(path):
     with open(path, 'w') as f:
         f.write('// Written by mapsrc/generate.py. The in-game editor (ph_edit) saves over it.\n"perihelion"\n{\n\t"core" { "mins" "-1016 -766 0" "maxs" "1016 766 0" }        // ground that stays open in small matches\n\t"spawns"\n\t{\n')
@@ -643,3 +650,4 @@ if not GREY:
 if __name__ == '__main__':
     out = [a for a in sys.argv[1:] if not a.startswith('--')][0]
     print(M.write(out), 'spawn points:', spawn_config(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'configs', 'maps', 'dm_perihelion.cfg')))
+    local_script(os.path.join(os.path.dirname(os.path.abspath(out)), 'ph_local.nut'))

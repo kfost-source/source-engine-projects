@@ -24,3 +24,17 @@ Measured by tracing player hulls and bullet lines between every standing point i
 | Most fights at 300 to 900 units | 56 % of open lines are in that range, median 506 |
 | One sightline of about 1500 units | 99 % are under 1,462. A few slivers are longer, the longest 2,003, so this target is slightly missed |
 | Stairs can be walked upright | yes on both, no crouch-only stretch |
+
+## Plain local game, no mod (map script)
+
+Run in a separate copy of the game client, 1 player and 11 bots.
+
+| Check | Result |
+|---|---|
+| Respawn delay on the shipped build, 38 bots and 4 player deaths | bots 2.93 to 2.95 s, player 3.01 s |
+| Everyone alive has a main weapon | yes in every sample |
+| A gun picked up is kept after dying | yes (AWP) |
+| Entities after several minutes | about 180 to 200, not growing |
+| Script errors | none |
+| Round setting after starting another map, and after leaving to the menu | back to 0 both times |
+| Under the server mod | script inactive, match runs normally |

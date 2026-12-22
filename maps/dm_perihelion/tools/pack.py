@@ -11,6 +11,7 @@ for m in sorted(m for m in used if 'perihelion' in m):
     t = re.search(r'"\$basetexture" "([^"]+)"', open(f'{R}/materials/{m}.vmt').read()) if os.path.exists(f'{R}/materials/{m}.vmt') else None
     if t: add(f'materials/{t[1]}.vtf', f'{R}/materials/{t[1]}.vtf')
 add('scripts/soundscapes_dm_perihelion.txt', R + '/mapsrc/scripts/soundscapes_dm_perihelion.txt')
+add('scripts/vscripts/ph_local.nut', R + '/build/map/ph_local.nut')
 for f in glob.glob(R + '/materials/overviews/dm_perihelion*'): add('materials/overviews/' + os.path.basename(f), f)
 for f in glob.glob(R + '/mapsrc/overviews/dm_perihelion.txt'): add('resource/overviews/dm_perihelion.txt', f)
 if bad: sys.exit('missing content: ' + ' '.join(bad))

@@ -24,6 +24,13 @@ Players need nothing but the map, which the server sends them. Nothing on the cl
 
 Add `--client` to a launch command to open a windowed test client that joins by itself. It runs from its own folder, so your game's settings stay as they are.
 
+## Playing it in the ordinary game, without the mod
+
+Pick `dm_perihelion` under *Create Server*. The map itself (`mapsrc/ph_local.nut`, packed inside it) then plays as a deathmatch: everyone respawns 3 seconds after dying at a point out of enemy sight, with a gun, spare rounds and armour. You keep the last gun you carried, bots draw a new one, and rounds don't end.
+Bots there are the game's own. The human-like bots, killcam, loadout menu, three modes and outer ring need the server mod. The script does nothing on a dedicated server.
+
+To stop rounds from ending, the map turns on `mp_ignore_round_win_conditions` and turns it off again when you leave or start another map. Only the console command `changelevel` skips that: if rounds then never end on the next map, set it to 0 or restart the game.
+
 ## Installing on a server
 
 1. A Counter-Strike: Source dedicated server (app 232330) with MetaMod:Source and SourceMod 1.12. Use the 32-bit server: the plugin reads three nav mesh offsets that were checked only there, and SourceMod's fast code generator is 32-bit.

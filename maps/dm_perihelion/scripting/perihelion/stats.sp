@@ -16,15 +16,16 @@ void Stats_Line(const char[] f, any ...)
 void Stats_Spawn(int c, float delay, int point)
 {
     if (g_StF == null) return;
-    float p[3]; GetClientAbsOrigin(c, p); float near = 9999.0; int over;
+    float p[3], mine[3], his[3]; GetClientAbsOrigin(c, p); GetClientMaxs(c, mine); float near = 9999.0; int over, who;
     for (int o = 1; o <= MaxClients; o++) if (o != c && IsClientInGame(o) && IsPlayerAlive(o)) {
         float q[3]; GetClientAbsOrigin(o, q); float d = GetVectorDistance(p, q);
         if (GetClientTeam(o) != GetClientTeam(c) && d < near) near = d;
-        if (FloatAbs(p[0] - q[0]) < 32.0 && FloatAbs(p[1] - q[1]) < 32.0 && FloatAbs(p[2] - q[2]) < 62.0) over = 1;
+        GetClientMaxs(o, his);                                        // the real height: someone ducking under a floor is shorter than 62
+        if (FloatAbs(p[0] - q[0]) < 32.0 && FloatAbs(p[1] - q[1]) < 32.0 && p[2] < q[2] + his[2] && q[2] < p[2] + mine[2]) { over = 1; who = o; }
     }
     int seen = point >= 0 ? Spawns_Sight(point, GetClientTeam(c), true) : 0;
     g_StSpawn[c] = GetGameTime(); g_StSaw[c] = false;
-    Stats_Line("S,%d,%d,%d,%.3f,%d,%.0f,%.0f,%.0f,%d,%.0f,%d", c, IsFakeClient(c), GetClientTeam(c), delay, point, p[0], p[1], p[2], seen, near, over);
+    Stats_Line("S,%d,%d,%d,%.3f,%d,%.0f,%.0f,%.0f,%d,%.0f,%d,%d", c, IsFakeClient(c), GetClientTeam(c), delay, point, p[0], p[1], p[2], seen, near, over, who);
 }
 void Stats_Death(int v, int k, const char[] w, bool hs)
 {

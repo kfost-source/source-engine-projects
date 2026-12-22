@@ -369,7 +369,7 @@ def diner():
     M.add(wall('x', KY0, KY0 + 16, GX0 + 16, GX1, 0, UCEIL, mats(gw), [(190, 290, 0, 104), (366, 430, 0, DOOR)]))
     M.add(box(GX0, KY0, UCEIL, GX1, KY1, ROOF, mats(gw, top=P['roof'])))
     M.add(box(GX0 + 16, KY0 + 16, CEIL, GX1, -480, FF, fm), box(360, -480, CEIL, GX1, KY1 - 16, FF, fm))
-    rail(GX0 + 16, -484, 300, -480, FF); rail(360, -384, 364, KY1 - 16, FF)
+    rail(GX0 + 16, -484, 272, -480, FF); rail(360, -384, 364, KY1 - 16, FF)
     # ladder up to the loft edge, through a gap in the catwalk's parapet
     lm_ = P['step'] if GREY else R('hazard')
     M.detail(*[box(355, y, 0, 359, y + 3, FF, lm_) for y in (-226, -197)], *[box(356, -223, z, 358, -197, z + 2, lm_) for z in range(10, FF - 6, 14)])
@@ -378,7 +378,8 @@ def diner():
     M.add(box(366, KY1, CEIL, KX0, -176, FF, fm)); rail(366, KY1, 370, -238, FF)
     # breakable shutter to the alley and the two-stage lift
     M.ent('func_breakable', solids=[box(190, KY0 + 4, 0, 290, KY0 + 12, 104, P['gate'] if GREY else R('shutter'))], targetname='ph_shutter', health='60', material='2', spawnflags='0')
-    lift = M.ent('func_door', solids=[box(302, -478, 1, 358, -400, 8, P['step'] if GREY else R('hazard'))], targetname='ph_lift', movedir='-90 0 0', speed='70', wait='4', lip='-121',
+    # 30 clear of the loft on both sides and of the wall: enough for a rider's head to pass, too narrow to fall through
+    lift = M.ent('func_door', solids=[box(274, -450, 1, 330, -382, 8, P['step'] if GREY else R('hazard'))], targetname='ph_lift', movedir='-90 0 0', speed='70', wait='4', lip='-121', forceclosed='1',
                  spawnflags=str(1024 + 256), dmg='0', noise1='')
     # climbing crates by the lounge drop
     M.detail(ring(cx, cy, 80, 96, 0, 40, P['cover'] if GREY else mats(R('chrome_band'), top=R('vinyl_red')), 8, 150, 270))
@@ -468,7 +469,7 @@ def spawn_areas():
     # delivery yard
     M.add(wall('x', 120, 136, 640, CX, 0, 184, cw, [(660, 770, 0, 96)]))
     M.add(wall('x', -560, -544, 640, CX, 0, 184, cw, [(800, 960, 0, 108)]))
-    M.detail(box(800, -420, 140, 1000, -60, 146, P['roof'] if GREY else R('awning_red')), [box(804 - 4, y - 4, 0, 804 + 4, y + 4, 140, P['side']) for y in (-414, -66)])
+    M.detail(box(766, -420, 140, 1000, -60, 146, P['roof'] if GREY else R('awning_red')), [box(800, -70, 0, 808, -62, 140, P['side'])] + [box(767, y - 4, 120, 775, y + 4, 140, P['side']) for y in (-340, -184)])          # rests on the screen: a post at the corner left bots a 62 wide gap
     cover(771, -262, 0, 10, 172, 120); cover(703, -200, 0, 126, 8, 112); cover(-706, -368, 0, 40, 40, 128); cover(715, 218, 0, 132, 10, 112); cover(657, 175, 0, 10, 78, 112); cover(716, 354, 0, 40, 40, 128); cover(-715, -218, 0, 132, 10, 112)
     M.add(box(632, 56, 0, 656, 136, 184, cw))                 # closes the sliver between the round wall and the yard
     cover(766, -497, 0, 64, 64, 64); cover(700, -497, 0, 64, 48, 48)          # pushed to the wall: traffic both ways squeezes past the screen here
@@ -574,7 +575,7 @@ CORE_SPAWNS = [  # x, y, yaw
     (-470, 60, 0, FF), (-460, 200, 0, FF), (-480, 420, 0, FF), (-280, 460, 270, FF),
     # diner side
     (940, 0, 180), (860, -60, 180), (740, -120, 180), (920, -470, 270), (720, -500, 180), (900, -660, 180), (700, -660, 180), (960, 300, 180), (900, 200, 180),
-    (500, -140, 90), (560, 40, 180), (510, -340, 180), (300, -420, 90), (220, -390, 90), (500, -510, 90),
+    (500, -140, 90), (560, 40, 180), (510, -340, 180), (390, -400, 90), (220, -390, 90), (500, -510, 90),
     # upper diner
     (430, 40, 135, FF), (560, -60, 135, FF), (500, -250, 180, FF), (230, -520, 90, FF),
     # deck
@@ -593,7 +594,7 @@ PATROL = [  # bots are sent here between fights; the mix sets how the lanes shar
     (-180, 650, DECK), (60, 640, DECK), (480, 700, DECK), (150, 700, DECK), (330, 690, DECK), (600, 700, DECK), (860, 480, DECK), (900, 620, DECK), (180, 480, DECK), (720, 480, DECK), (400, 560, 0), (560, 560, PLAZA), (-100, 480, DECK), (-60, 540, DECK), (250, 690, DECK), (400, 690, DECK), (800, 690, DECK), (940, 700, DECK), (690, 470, DECK), (-300, 660, 32), (820, 380, 24),
     (-100, -330, PLAZA), (-110, 130, PLAZA), (-280, 110, 0), (270, -150, 0),
     (-200, -650, 0), (60, -660, 0), (-600, -500, 0), (160, -620, 0), (-420, -560, 0), (520, -650, 0), (-800, -520, 0), (-60, -560, 0), (-880, -640, 0), (330, -660, 0), (-320, -600, 0), (430, -600, 0), (680, -640, 0), (-700, -620, 0),
-    (-470, 60, FF), (490, 20, FF), (300, -430, 0), (-280, 450, 0)]
+    (-470, 60, FF), (490, 20, FF), (250, -400, 0), (-280, 450, 0)]
 START_T = [(-960 + 72 * i, -70 + 78 * j, 0) for j in range(8) for i in range(4)]
 START_CT = [(960 - 72 * i, 70 - 78 * j, 180) for j in range(8) for i in range(4)]
 DOM = [('A', -280, 110, 0, 130), ('B', -150, -90, PLAZA, 150), ('C', 270, -150, 0, 130)]

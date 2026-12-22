@@ -6,7 +6,11 @@ A faded space-age roadside stop at golden hour: the Perihelion motor lodge and t
 Continuous play with 3 second respawns, a killcam from the killer's own view, a loadout menu, bots that never stop playing, and three modes: Team Deathmatch, Domination and Hardpoint.
 Players need nothing but the map, which the server sends them. Nothing on the client is changed.
 
-> **In testing.** The map has its final light and reflections, and the plugin, modes and bots are complete. The last checks with a real player are still being worked through: `docs/TESTING.md` shows what has been measured and what has not.
+![The monorail car lifts off over the plaza at the end of a match](docs/screenshots/finale.jpg)
+
+Tested in the running game with up to 50 bots and one real player: [docs/TESTING.md](docs/TESTING.md) has every measurement, including the few targets that were missed. More pictures are in [docs/screenshots](docs/screenshots).
+
+The finished map and plugin are under [Releases](https://github.com/kfost-source/source-engine-projects/releases), so you only need to build it to change it.
 
 ## Quick start
 
@@ -35,7 +39,7 @@ To stop rounds from ending, the map turns on `mp_ignore_round_win_conditions` an
 ## Installing on a server
 
 1. A Counter-Strike: Source dedicated server (app 232330) with MetaMod:Source and SourceMod 1.12. Use the 32-bit server: the plugin reads three nav mesh offsets that were checked only there, and SourceMod's fast code generator is 32-bit.
-2. `./deploy.sh /path/to/server/cstrike`, or copy the contents of `dist/cstrike` over the server's `cstrike` folder.
+2. Unpack the release over the server's `cstrike` folder. If you built it yourself, `./deploy.sh /path/to/server/cstrike` does the same.
 3. Start it with `-maxplayers 64 +map dm_perihelion`. Test servers here run with `-insecure +sv_lan 1`.
 
 The plugin works on any map. Without a config for the map it uses the map's own spawn points and plays Team Deathmatch; add zones with the editor to get the other modes.
@@ -122,10 +126,11 @@ Saving writes `addons/sourcemod/configs/perihelion/<map>.cfg`. For this map `map
 
 ## Known limitations
 
-* **Stuck bots are moved.** A bot that gets nowhere for 9 seconds is put at another spawn point. In a 50-bot match that happens about once every one to two minutes over the whole server, most often at the diner yard's exit.
+* **Stuck bots are moved.** A bot that gets nowhere for 9 seconds is put at another spawn point. In a 50-bot match that happens about once every one to two minutes over the whole server, most often behind the diner's kitchen.
 * **The outer lanes are 4 seconds apart**, not 2: the plaza lies between them. Everything else is within 2 seconds of the next lane.
 * **A few thin sightlines are longer than 1,500 units**, the longest about 2,100.
-* **The screen can hitch when a match changes**, because all 50 players are placed in one step (about 0.2 to 0.4 seconds on the test machine).
+* **The server pauses for a moment when a 50-bot match changes**, because all players are placed in one step: 50 to 75 milliseconds on the test machine.
+* **With about 50 players alive, some radar updates are dropped** and the server log fills with `UpdateRadar of 256 bytes`. The game's own message is one byte too long for the engine. It happens without this mod too.
 * **In a killcam the gun is on the left.** The game mirrors its first-person guns itself, and a mirrored copy of the model is drawn inside out.
 * **Bots aim like Counter-Strike: Source bots.** Only their movement and decisions are changed.
 * **In the ordinary game, without the mod,** bots are the stock ones, and there is no killcam, mode choice or outer ring.

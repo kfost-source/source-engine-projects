@@ -13,7 +13,7 @@ ROOMS = {'lodge down: lobby': (-624, -104, -416, 172, G, (-500, 0)), 'lodge down
 # the ways up that the bot map does not use: standing points in order. 'rise' stands still until the floor has carried the player up
 CLIMBS = {'ice machine and drinks machine to the lodge walkway': [(-254, 34, 0), (-262, 76, 0), (-300, 78, 52), (-300, 118, 98), (-352, 108, U)],
           'garage ladder to the parts loft and lounge catwalk': [(322, -160, 0), (326, -210, 0), 'ladder', (400, -210, U)],
-          'car lift to the parts loft': [(350, -320, 0), (338, -440, 8), 'rise', (330, -520, U)]}
+          'car lift to the parts loft': [(350, -320, 0), (302, -416, 8), 'rise', (310, -520, U)]}
 def cross(a, b, p, m=14):
     def one(l, h, v): g = min(m, (h - l) / 2); return min(max(v, l + g), h - g) if h >= l else (l + h) / 2
     x = one(max(a.x0, b.x0), min(a.x1, b.x1), p[0]); y = one(max(a.y0, b.y0), min(a.y1, b.y1), p[1]); return (x, y, b.zat(x, y))
@@ -56,7 +56,8 @@ def main():
     t = time.time()
     while not pos() and time.time() - t < 30: c.cmd('jointeam 2; joinclass 1'); time.sleep(1.5)
     s.cmd('pt_panels; sv_cheats 1'); time.sleep(.5); c.cmd('hideconsole; gameui_hide')
-    def walk(pts, done=lambda p: False):
+    def landed(): a = pos(); time.sleep(.05); b = pos(); return a and b and abs(a[2] - b[2]) < .5
+    def walk(pts, done=lambda p: False, tol=44):
         k, t, last, tm, jump = 1, time.time(), None, time.time(), 0
         c.cmd('+forward')
         try:
@@ -64,7 +65,7 @@ def main():
                 p = pos()
                 if not p: return 'the player died'
                 if done(p): return None
-                while k < len(pts) and math.dist(p[:2], pts[k][:2]) < (24 if k < len(pts) - 1 else 34) and abs(p[2] - pts[k][2]) < 44: k += 1
+                while k < len(pts) and math.dist(p[:2], pts[k][:2]) < (24 if k < len(pts) - 1 else 34) and abs(p[2] - pts[k][2]) < tol and (tol > 20 or landed()): k += 1
                 if k == len(pts): return None
                 w = pts[k]; d = math.dist(p[:2], w[:2]); c.cmd(f'setang 0 {math.degrees(math.atan2(w[1] - p[1], w[0] - p[0])):.1f} 0')
                 if last is None or math.dist(p, last) > 12: last, tm = p, time.time()
@@ -108,7 +109,7 @@ def main():
                     t = time.time()
                     while time.time() - t < 6 and (pos() or at)[2] < 115: time.sleep(.02)
                     at = pos() or at
-                else: why = walk([at, w]); at = pos() or at; time.sleep(.15)
+                else: why = walk([at, w], tol=44 if pts[(pts.index(w) + 1) % len(pts)] == 'rise' else 8); at = pos() or at; time.sleep(.15)
                 if why: break
             if not why and abs(at[2] - U) > 12: why = f'ended at {tuple(map(round, at))}'
             if not why: break

@@ -24,7 +24,7 @@ def join():
     until(lambda: human(), 60); time.sleep(1.5); cl.cmd('jointeam 2; joinclass 1'); ok = until(lambda: human().get('alive') == 1, 15); time.sleep(.6); s.cmd('pt_panels'); return ok
 def match(*a): r = subprocess.run([sys.executable, R + '/tools/match.py', 'bots=11', 'layout=small', *a], capture_output=True, text=True); assert r.returncode == 0, r.stdout + r.stderr
 def die(): until(lambda: human().get('alive') == 1, 8); time.sleep(.25); return s.cmd('pt_mass 1')
-match('mode=tdm', 'ph_tdm_limit=5000'); cl.cmd(f'connect {IP}:{PORT}'); check('client joins a running match and spawns', bool(join()))
+match('mode=tdm', 'ph_tdm_limit=5000', 'ph_time=3000'); cl.cmd(f'connect {IP}:{PORT}'); check('client joins a running match and spawns', bool(join()))
 if N:
   # loadout
   cl.cmd('sm_loadout'); time.sleep(.4)
@@ -45,7 +45,7 @@ def trace(sec, press=None):
 full, n1 = trace(3.3); until(lambda: human().get('alive') == 1, 6); time.sleep(3)
 cut, n2 = trace(2.6, 1.0); check('killcam runs to the end by itself, and +use ends it early', bool(full and cut) and full[1] > 2.5 and cut[1] < 1.6, f'camera on from/to {full}, with +use at 1.0 s {cut}; killcams started {n1}, {n2}')
 until(lambda: human().get('alive') == 1, 6); time.sleep(1.2)
-def delays(): return [float(l.split(',')[5]) for l in open(st) if l.split(',')[1] == 'S' and l.split(',')[3] == '0']
+def delays(): return [float(l.split(',')[5]) for l in open(st) if l.split(',')[1] == 'S' and l.split(',')[3] == '0' and float(l.split(',')[5]) > .01]      # 0 is the start of a match, not a respawn
 d = delays()[-1:]; check('skipping does not shorten the respawn', bool(d) and abs(d[0] - 3) < .1, d)
 if N:
   # editor
@@ -59,7 +59,7 @@ if N:
 if N:
   # timed respawns
   n0 = len(delays()); t = time.time()
-  while len(delays()) - n0 < N and time.time() - t < N * 6: die(); time.sleep(3.0)
+  while len(delays()) - n0 < N and time.time() - t < N * 9: die(); time.sleep(3.0)
   time.sleep(1.2); d = delays()[n0:]; check(f'{N} human respawns, each 3.0 s +- 0.1', len(d) >= N and max(abs(x - 3) for x in d) <= .1, f'{len(d)} respawns, {min(d):.3f} to {max(d):.3f} s, median {statistics.median(d):.3f}')
 # votes
 s.cmd('ph_tdm_limit 1'); die(); ok = until(lambda: 'state 3' in s.cmd('ph_kc'), 20); t = time.time(); seen = False

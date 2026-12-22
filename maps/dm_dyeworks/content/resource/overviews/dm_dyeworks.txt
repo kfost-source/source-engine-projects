@@ -1,0 +1,9 @@
+"dm_dyeworks"
+{
+	"material"	"overviews/dm_dyeworks"
+	"pos_x"	"-1408"
+	"pos_y"	"1408"
+	"scale"	"2.75"
+	"rotate"	"0"
+	"zoom"	"1.0"
+}

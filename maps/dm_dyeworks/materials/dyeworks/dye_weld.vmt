@@ -1,0 +1,10 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "dyeworks/dye_weld"
+	"$surfaceprop" "slime"
+	"$bumpmap" "dev/water_normal"
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[.09 .09 .10]"
+	"$envmapcontrast" ".5"
+	"$fresnelreflection" ".4"
+}

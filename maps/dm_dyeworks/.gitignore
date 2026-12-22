@@ -1,0 +1,15 @@
+.work/
+__pycache__/
+tools/.rcon_pw
+build/*
+!build/dm_dyeworks.bsp
+!build/dm_dyeworks.nav
+!build/radar.png
+!build/shots/
+build/shots/*
+!build/shots/final_over_ne.jpg
+!build/shots/final_over_sw.jpg
+!build/shots/final_blue2.jpg
+!build/shots/final_red.jpg
+!build/shots/final_stair.jpg
+!build/shots/final_bridge.jpg

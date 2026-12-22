@@ -69,12 +69,15 @@ static void Cfg_Zones(KeyValues kv, const char[] key, Zone[] z, int &n)
 static void Patrol_Add(const float p[3], int area) { if (g_PatN < PT_MAX) { g_PatPos[g_PatN] = p; g_PatArea[g_PatN] = area; g_PatVisited[g_PatN++] = 0.0; } }
 void Config_Load()
 {
-    char p[PLATFORM_MAX_PATH]; Cfg_Path(p, sizeof(p)); g_SpN = g_DomN = g_HardN = g_PatN = 0;
+    char p[PLATFORM_MAX_PATH]; Cfg_Path(p, sizeof(p)); g_SpN = g_DomN = g_HardN = g_PatN = 0; g_HasCore = false; g_NavClosed = 0;
     KeyValues kv = new KeyValues("perihelion");
     if (kv.ImportFromFile(p)) {
         if (kv.JumpToKey("spawns")) {
             if (kv.GotoFirstSubKey()) { do { float v[3]; char a[16]; kv.GetVector("pos", v); kv.GetString("area", a, sizeof(a)); Spawns_Add(v, kv.GetFloat("yaw"), a[0] == 'r' ? AREA_RING : a[0] == 's' ? AREA_START : AREA_CORE, kv.GetNum("team")); } while (kv.GotoNextKey()); kv.GoBack(); }
             kv.GoBack();
+        }
+        if ((g_HasCore = kv.JumpToKey("core"))) {
+            float v[3]; kv.GetVector("mins", v); g_CoreLo[0] = v[0]; g_CoreLo[1] = v[1]; kv.GetVector("maxs", v); g_CoreHi[0] = v[0]; g_CoreHi[1] = v[1]; kv.GoBack();
         }
         if (kv.JumpToKey("patrol")) {
             if (kv.GotoFirstSubKey()) { do { float v[3]; char a[16]; kv.GetVector("pos", v); kv.GetString("area", a, sizeof(a)); Patrol_Add(v, a[0] == 'r' ? AREA_RING : AREA_CORE); } while (kv.GotoNextKey()); kv.GoBack(); }
@@ -91,7 +94,9 @@ bool Config_Save()
 {
     char p[PLATFORM_MAX_PATH], s[8]; static const char A[][] = {"core", "ring", "start"};
     Cfg_Path(p, sizeof(p), true); CreateDirectory(p, 0o755); Cfg_Path(p, sizeof(p));
-    KeyValues kv = new KeyValues("perihelion"); kv.JumpToKey("spawns", true);
+    KeyValues kv = new KeyValues("perihelion");
+    if (g_HasCore) { float v[3]; kv.JumpToKey("core", true); v[0] = g_CoreLo[0]; v[1] = g_CoreLo[1]; kv.SetVector("mins", v); v[0] = g_CoreHi[0]; v[1] = g_CoreHi[1]; kv.SetVector("maxs", v); kv.GoBack(); }
+    kv.JumpToKey("spawns", true);
     for (int i = 0; i < g_SpN; i++) { IntToString(i + 1, s, sizeof(s)); kv.JumpToKey(s, true); kv.SetVector("pos", g_SpPos[i]); kv.SetFloat("yaw", g_SpYaw[i]); kv.SetString("area", A[g_SpArea[i]]); kv.SetNum("team", g_SpTeam[i]); kv.GoBack(); }
     kv.GoBack(); kv.JumpToKey("patrol", true);
     for (int i = 0; i < g_PatN; i++) { IntToString(i + 1, s, sizeof(s)); kv.JumpToKey(s, true); kv.SetVector("pos", g_PatPos[i]); kv.SetString("area", A[g_PatArea[i]]); kv.GoBack(); }

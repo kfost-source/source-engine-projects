@@ -286,7 +286,7 @@ def lodge():
     # north wing shell
     M.add(wall('x', NY, NY + 16, X1, NX, 0, UCEIL, ext(s=w),
                [(-300, -236, 0, DOOR), (-300, -236, FF, FF + DOOR), (-220, -184, 40, 104), (-370, -326, FF + 36, FF + 100)]))
-    M.add(wall('y', NX - 16, NX, NY + 16, Y1, 0, UCEIL, ext(e=w), [(462, 526, DECK, DECK + 72)]))
+    M.add(wall('y', NX - 16, NX, NY + 16, Y1, 0, UCEIL, ext(e=w), [(462, 526, DECK, CEIL)]))
     # partitions
     M.add(wall('x', 168, 176, X0 + 16, X1 - 16, 0, CEIL, wi, [(-500, -436, 0, DOOR)]))      # lobby | laundry
     M.add(wall('x', 304, 312, X0 + 16, X1 - 16, 0, CEIL, wi, [(-540, -476, 0, DOOR)]))      # laundry | guest room 1
@@ -294,13 +294,13 @@ def lodge():
     M.add(wall('x', 264, 272, X0 + 16, X1 - 16, FF, UCEIL, wi, [(-600, -520, FF, FF + 92)]))
     # slabs. The lobby stair needs an opening above its upper half
     fm = mats(P['side'] if GREY else R('trim_cream'), top=fl, bottom=wi)
-    M.add(slab(X0 + 16, Y0 + 16, X1 - 16, Y1 - 16, CEIL, FF, fm, [(X0 + 16, -54, -552, 56)]))
+    M.add(slab(X0 + 16, Y0 + 16, X1 - 16, Y1 - 16, CEIL, FF, fm, [(X0 + 16, -54, -552, 96)]))     # opening long enough to climb without crouching
     M.add(slab(X1, NY + 16, NX - 16, Y1 - 16, CEIL, FF, fm))
     rm = mats(w if GREY else R('trim_orange'), top=P['roof'], bottom=wi)
     M.add(box(X0, Y0, UCEIL, X1 + 80, Y1, ROOF, rm), box(X1 + 80, NY - 80, UCEIL, NX, Y1, ROOF, rm))
     stairs(X0 + 16, -54, -552, 116, 0, FF, 's', P['step'])
-    rail(-552, -40, -548, 56, FF)
-    rail(X0 + 16, 56, -548, 60, FF)
+    rail(-552, -40, -548, 96, FF)
+    rail(X0 + 16, 96, -548, 100, FF)
     # step under the raised-deck door of guest room 2
     stairs(-236, 462, -176, 526, 0, DECK, 'e', P['step'])
     # exterior walkway with parapets; gaps at the ice machine climb and the stair landing
@@ -355,12 +355,12 @@ def diner():
     M.add(wall('y', KX0, KX0 + 16, KY0, -198, 0, UCEIL, mats(wi, w=w),
                [(-316, -252, 0, DOOR), (-440, -376, 0, DOOR), (-544, -480, FF, FF + DOOR)]))
     M.add(wall('x', KY0, KY0 + 16, KX0 + 16, KX1 - 16, 0, UCEIL, mats(wi, s=w), [(-0, -0, 0, 0)]))
-    M.add(slab(KX0 + 16, KY0 + 16, KX1 - 16, -186, CEIL, FF, fm, [(560, -456, KX1 - 16, -346)]))
+    M.add(slab(KX0 + 16, KY0 + 16, KX1 - 16, -186, CEIL, FF, fm, [(560, -456, KX1 - 16, -306)]))
     M.add(box(570, -186, CEIL, KX1 - 16, -160, FF, fm))
     M.add(box(KX0, KY0, UCEIL, KX1, -190, ROOF, mats(w, top=P['roof'], bottom=wi)))
     M.add(box(570, -190, UCEIL, KX1, -128, ROOF, mats(w, top=P['roof'], bottom=wi)))
     stairs(560, -456, KX1 - 16, -286, 0, FF, 's', P['step'])
-    rail(556, -440, 560, -346, FF); rail(556, -346, KX1 - 16, -342, FF)
+    rail(556, -440, 560, -306, FF); rail(556, -306, KX1 - 16, -302, FF)
     # garage: full height, loft along the south and east walls
     GX0, GX1 = 160, 440
     M.add(wall('y', GX0, GX0 + 16, KY0, KY1, 0, UCEIL, mats(gw), [(-552, -484, FF + 30, FF + 96)]))
@@ -490,7 +490,8 @@ def boundary():
         t = (r[0] - 16, r[1], r[2] + 16, r[3]) if s in 'we' else (r[0], r[1] - 16, r[2], r[3] + 16)
         M.add(box(t[0], t[1], z - 8 if z else 0, t[2], t[3], z + 8, P['side']))
         q = ((r[0] + r[2]) / 2 - 4, r[1] + 8, (r[0] + r[2]) / 2 + 4, r[3] - 8) if s in 'we' else (r[0] + 8, (r[1] + r[3]) / 2 - 4, r[2] - 8, (r[1] + r[3]) / 2 + 4)
-        M.ent('func_nav_blocker', solids=[box(q[0], q[1], z, q[2], q[3], z + 60, TRIGGER)], targetname='ph_gate_nav', teamToBlock='-1', StartDisabled='1')
+        # -2 is TEAM_ANY in this build; with -1 the engine drops the block at its re-test a few seconds into the round
+        M.ent('func_nav_blocker', solids=[box(q[0], q[1], z, q[2], q[3], z + 60, TRIGGER)], targetname='ph_gate_nav', teamToBlock='-2', StartDisabled='1')
     # outer edge
     c = P['cliff']
     back = 40 if not GREY else 0                              # displaced rock face in front of a sealing slab
@@ -583,9 +584,9 @@ RING_SPAWNS += [(x, y, 90) for x, y in ((-1000, -880), (-650, -870), (-330, -870
 RING_SPAWNS += [(x, y, 90, -48) for x, y in ((-1050, -1150), (-360, -1150), (60, -1150), (640, -1150))]
 PATROL = [  # bots are sent here between fights; the mix sets how the lanes share traffic
     (-180, 650, DECK), (60, 640, DECK), (330, 690, DECK), (600, 700, DECK), (860, 480, DECK), (900, 620, DECK), (180, 480, DECK), (720, 480, DECK), (400, 560, 0), (560, 560, PLAZA), (-100, 480, DECK), (-60, 540, DECK), (250, 690, DECK), (400, 690, DECK), (800, 690, DECK), (940, 700, DECK), (690, 470, DECK), (-300, 660, 32), (820, 380, 24),
-    (-100, -330, PLAZA), (100, 330, PLAZA), (-450, -330, PLAZA), (450, 340, PLAZA), (-110, 130, PLAZA), (120, -160, PLAZA), (0, 0, -34), (-280, 110, 0), (270, -150, 0),
-    (-200, -650, 0), (60, -660, 0), (-600, -500, 0), (-880, -640, 0), (330, -660, 0),
-    (-520, 0, 0), (-470, 60, FF), (490, 20, FF), (300, -430, 0), (-280, 450, 0), (540, -400, 0)]
+    (-100, -330, PLAZA), (100, 330, PLAZA), (-110, 130, PLAZA), (120, -160, PLAZA), (0, 0, -34), (-280, 110, 0), (270, -150, 0),
+    (-200, -650, 0), (60, -660, 0), (-600, -500, 0), (160, -620, 0), (-420, -560, 0), (520, -650, 0), (-880, -640, 0), (330, -660, 0),
+    (-470, 60, FF), (490, 20, FF), (300, -430, 0), (-280, 450, 0)]
 START_T = [(-960 + 72 * i, -70 + 78 * j, 0) for j in range(8) for i in range(4)]
 START_CT = [(960 - 72 * i, 70 - 78 * j, 180) for j in range(8) for i in range(4)]
 DOM = [('A', -280, 110, 0, 130), ('B', -150, -90, PLAZA, 150), ('C', 270, -150, 0, 130)]
@@ -604,7 +605,7 @@ def entities():
 
 def spawn_config(path):
     with open(path, 'w') as f:
-        f.write('// Written by mapsrc/generate.py. The in-game editor (ph_edit) saves over it.\n"perihelion"\n{\n\t"spawns"\n\t{\n')
+        f.write('// Written by mapsrc/generate.py. The in-game editor (ph_edit) saves over it.\n"perihelion"\n{\n\t"core" { "mins" "-1016 -766 0" "maxs" "1016 766 0" }        // ground that stays open in small matches\n\t"spawns"\n\t{\n')
         n = 0
         for tag, L in (('core', CORE_SPAWNS), ('ring', RING_SPAWNS)):
             for s in L:

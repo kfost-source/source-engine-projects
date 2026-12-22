@@ -23,6 +23,8 @@ public void OnPluginStart()
     RegServerCmd("pt_cam", Cmd_Cam, "pt_cam x y z pitch yaw: put the human's free camera there");
     RegServerCmd("pt_panels", Cmd_Panels, "close all client menus");
     RegServerCmd("pt_los", Cmd_Los, "pt_los <viewers file> <targets file> <out file>: bullet lines between two point lists (files in the SourceMod data folder)");
+    RegServerCmd("pt_blocked", Cmd_Blocked, "pt_blocked: nav areas the engine treats as blocked");
+    RegServerCmd("pt_stand", Cmd_Stand, "pt_stand <points file> <out file>: 0 no room, 1 crouching only, 2 standing");
     RegServerCmd("pt_give", Cmd_Give, "pt_give <userid> <weapon>");
 }
 int Human() { for (int i = 1; i <= MaxClients; i++) if (IsClientInGame(i) && !IsFakeClient(i)) return i; return 0; }
@@ -162,4 +164,31 @@ public Action Cmd_Los(int a)                                          // writes 
     char p[PLATFORM_MAX_PATH]; BuildPath(Path_SM, p, sizeof(p), "data/%s", x[2]); File o = OpenFile(p, "w"); float s[3], t[3], t0 = GetEngineTime();
     for (int i = 0; i < n; i++) { A.GetArray(i, s); for (int j = 0; j < m; j++) { B.GetArray(j, t); TR_TraceRayFilter(s, t, MASK_SHOT, RayType_EndPoint, Tr_WorldOnly); if (!TR_DidHit()) { hits++; o.WriteLine("%d %d", i, j); } } }
     delete o; delete A; delete B; PrintToServer("los %d x %d = %d lines, %d open, %.0f ms", n, m, n * m, hits, (GetEngineTime() - t0) * 1000.0); return Plugin_Handled;
+}
+
+public Action Cmd_Blocked(int a)
+{
+    GameData gd = new GameData("perihelion.games"); Address l = gd.GetAddress("TheNavAreas"); delete gd;
+    int n = LoadFromAddress(l + view_as<Address>(12), NumberType_Int32), b; Address list = LoadFromAddress(l, NumberType_Int32); char o[1000];
+    for (int i = 0; i < n; i++) {
+        Address ar = LoadFromAddress(list + view_as<Address>(i * 4), NumberType_Int32);
+        int t = LoadFromAddress(ar + view_as<Address>(0x3a), NumberType_Int8) & 0xff, c = LoadFromAddress(ar + view_as<Address>(0x3b), NumberType_Int8) & 0xff;
+        if (!t && !c) continue;
+        b++; Format(o, sizeof(o), "%s (%.0f %.0f %d%d)", o, view_as<float>(LoadFromAddress(ar + view_as<Address>(44), NumberType_Int32)), view_as<float>(LoadFromAddress(ar + view_as<Address>(48), NumberType_Int32)), t, c);
+    }
+    PrintToServer("%d of %d areas blocked:%s", b, n, o); return Plugin_Handled;
+}
+
+public Action Cmd_Stand(int a)                                        // the hull starts on the floor under each point
+{
+    char x[2][64]; for (int i = 0; i < 2; i++) GetCmdArg(i + 1, x[i], 64);
+    ArrayList A = new ArrayList(3); int n = ReadPoints(x[0], A); char p[PLATFORM_MAX_PATH]; BuildPath(Path_SM, p, sizeof(p), "data/%s", x[1]); File o = OpenFile(p, "w");
+    float lo[3] = {-16.0, -16.0, 0.0}, stand[3] = {16.0, 16.0, 72.0}, duck[3] = {16.0, 16.0, 54.0}, flat[3] = {16.0, 16.0, 1.0}, v[3], u[3], g[3];
+    for (int i = 0; i < n; i++) {
+        A.GetArray(i, v); u = v; u[2] += 30.0; g = v; g[2] -= 30.0; TR_TraceHullFilter(u, g, lo, flat, MASK_PLAYERSOLID, Tr_WorldOnly); TR_GetEndPosition(g); g[2] += 0.5;
+        TR_TraceHullFilter(g, g, lo, stand, MASK_PLAYERSOLID, Tr_WorldOnly); int r = 2;
+        if (TR_DidHit()) { TR_TraceHullFilter(g, g, lo, duck, MASK_PLAYERSOLID, Tr_WorldOnly); r = TR_DidHit() ? 0 : 1; }
+        o.WriteLine("%d %.0f %.0f %.0f", r, g[0], g[1], g[2]);
+    }
+    delete o; delete A; return Plugin_Handled;
 }

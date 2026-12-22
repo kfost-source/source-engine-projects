@@ -51,6 +51,6 @@ void Stats_Frame()                                                    // a few s
 void Stats_Second()
 {
     if (g_StF == null) return;
-    for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c) && IsPlayerAlive(c)) { float p[3]; GetClientAbsOrigin(c, p); Stats_Line("P,%d,%d,%.0f,%.0f,%.0f", c, GetClientTeam(c), p[0], p[1], p[2]); }
+    for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c) && IsPlayerAlive(c)) { float p[3]; GetClientAbsOrigin(c, p); Stats_Line("P,%d,%d,%.0f,%.0f,%.0f,%d", c, GetClientTeam(c), p[0], p[1], p[2], IsFakeClient(c) && Bot_Attacking(c)); }
     g_StF.Flush();
 }

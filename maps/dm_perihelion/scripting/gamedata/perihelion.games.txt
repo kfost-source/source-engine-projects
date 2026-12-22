@@ -26,6 +26,34 @@
 				"library"	"server"
 				"linux"		"@_ZNK6CCSBot11IsAttackingEv"
 			}
+			"TheNavAreas"
+			{
+				"library"	"server"
+				"linux"		"@TheNavAreas"
+			}
+		}
+		"Addresses"
+		{
+			"TheNavAreas"
+			{
+				"signature"	"TheNavAreas"
+			}
+		}
+		// 32-bit server_srv.so, read from HuntState::OnUpdate: the loop that picks the least recently cleared area.
+		"Offsets"
+		{
+			"NavAreas::Count"
+			{
+				"linux"	"12"
+			}
+			"CNavArea::m_center"
+			{
+				"linux"	"44"
+			}
+			"CNavArea::m_clearedTimestamp"
+			{
+				"linux"	"180"
+			}
 		}
 	}
 }

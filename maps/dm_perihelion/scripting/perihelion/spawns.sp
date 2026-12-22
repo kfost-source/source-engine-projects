@@ -133,7 +133,7 @@ int Spawns_Pick(int c)
         for (int k = 0; k < fn; k++) { float d = GetVectorDistance(g_SpPos[i], fp[k]); if (d < mate) mate = d; if (d < 50.0) taken = true; }
         if (taken || near < 60.0) continue;
         if (near < 350.0) s -= 160.0; else if (near < 550.0) s -= 60.0 * (550.0 - near) / 200.0;     // not on top of an enemy
-        if (near > 1000.0 && near < 9000.0) s -= (near - 1000.0) * 0.05;                              // nor miles from the action
+        if (near > 1000.0 && near < 9000.0) s -= (near - 1000.0) * 0.05;                            // nor miles from the action
         if (mate < 700.0) s += 22.0; else if (mate < 9000.0) s -= FloatMin((mate - 700.0) * 0.03, 30.0);
         for (int k = 0; k < SP_DEATHS; k++) {
             float age = now - g_DeadAt[k];

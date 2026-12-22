@@ -41,6 +41,29 @@ def analyse(files):
             elif k == 'E': break
         if t0 is not None: mins += (t1 - t0) / 60; R['score'].append((cnt[2], cnt[3]))
     return R, lanes, cells, kills, flips, mins, res, D, S, I
+def stays(files, radius=128, least=10):
+    """Every time a player stayed inside a small circle for 10 s or more while not fighting, from the once-a-second track."""
+    out = []; tot = 0; mv = []
+    for f in files:
+        tr = collections.defaultdict(list)
+        def close(c):
+            t = tr.pop(c, []); i = 0
+            while i < len(t):
+                j = i
+                while j + 1 < len(t) and math.hypot(t[j + 1][1] - t[i][1], t[j + 1][2] - t[i][2]) < radius and not t[j + 1][3]: j += 1
+                if t[j][0] - t[i][0] >= least: out.append((t[j][0] - t[i][0], round(t[i][1]), round(t[i][2])))
+                i = j + 1
+        for ln in open(f):
+            p = ln.strip().split(',')
+            if len(p) < 3: continue
+            if p[1] == 'P':
+                q = (float(p[0]), float(p[4]), float(p[5]), len(p) > 7 and p[7] == '1'); tot += 1
+                if tr[p[2]]: mv.append(math.hypot(q[1] - tr[p[2]][-1][1], q[2] - tr[p[2]][-1][2]))
+                tr[p[2]].append(q)
+            elif p[1] in 'SD': close(p[2])
+            elif p[1] == 'E': break
+        for c in list(tr): close(c)
+    return sorted(out, reverse=True), tot, mv
 def main():
     a = sys.argv[1:]; mp = a[a.index('--map') + 1] if '--map' in a else None; files = [x for x in a if x.endswith('.csv')]
     R, lanes, cells, kills, flips, mins, res, D, S, I = analyse(files)
@@ -53,6 +76,7 @@ def main():
     tot = sum(lanes[l] for l in ('deck', 'plaza', 'alley')); print('lanes           ' + ', '.join(f'{l} {100 * lanes[l] / max(1, tot):.0f}%' for l in ('deck', 'plaza', 'alley')) + f'   target 25-45   (indoors/spawn {100 * lanes[None] / max(1, sum(lanes.values())):.0f}%, ring {100 * lanes["ring"] / max(1, sum(lanes.values())):.0f}%)')
     n = len(R['delay']); print(f'respawns        {n}, delay {min(R["delay"], default=0):.3f}-{max(R["delay"], default=0):.3f} s, in view {100 * sum(v == 2 for v in R["vis"]) / max(1, n):.1f}%, in line of sight {100 * sum(v > 0 for v in R["vis"]) / max(1, n):.1f}%, overlapping {sum(R["over"])}, rescues {len(res)}')
     print(f'kill range      median {q(R["range"], .5):.0f}, p10 {q(R["range"], .1):.0f}, p90 {q(R["range"], .9):.0f};  idle nudges {sum(p[-1] == "0" for p in I)}, relocations {sum(p[-1] == "1" for p in I)}, longest still {max((float(p[3]) for p in I), default=0):.1f} s')
+    st_, tot, mv = stays(files); print(f'one-spot stays  {len(st_)} of 10 s or more ({100 * sum(x[0] for x in st_) / max(1, tot):.1f}% of player time), longest {[(round(a), x, y) for a, x, y in st_[:4]]};  median travel {q(mv, .5):.0f} units/s   target none over 10 s')
     if mp:
         W, H, k = 1050, 810, .5; big = '--large' in a
         if big: W, H = 1750, 1350

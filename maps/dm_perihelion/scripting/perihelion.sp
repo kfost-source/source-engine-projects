@@ -148,6 +148,7 @@ void Gates_Apply()                                                    // brushes
 {
     int e = -1; while ((e = FindNamed("func_brush", "ph_gate", e)) != -1) AcceptEntityInput(e, g_Large ? "Disable" : "Enable");
     e = -1; while ((e = FindNamed("func_nav_blocker", "ph_gate_nav", e)) != -1) AcceptEntityInput(e, g_Large ? "UnblockNav" : "BlockNav");
+    Bots_CloseRing(!g_Large);
 }
 public Action Cmd_Start(int c, int a) { char x[16]; if (a > 0) { GetCmdArg(1, x, sizeof(x)); cvMode.SetString(x); } if (a > 1) { GetCmdArg(2, x, sizeof(x)); cvLayout.SetString(x); } Match_Restart(); return Plugin_Handled; }
 public Action Cmd_End(int c, int a) { Match_End(); return Plugin_Handled; }
@@ -295,7 +296,7 @@ public Action Cmd_Kc(int a)
     for (int i = 0; i < KC_MAXGHOSTS; i++) { if (g_GhostViewer[i]) g++; if (EntRefToEntIndex(g_GhostEnt[i]) != INVALID_ENT_REFERENCE) made++; }
     for (int c = 1; c <= MaxClients; c++) { seen += g_KcSeen[c]; if (g_Kc[c].active) views++; if (IsClientInGame(c)) { t[GetClientTeam(c)]++; if (IsPlayerAlive(c)) alive++; } }
     PrintToServer("killcams running %d (counter %d), ghosts in use %d, pooled %d, killcams served %d, watchdog rescues %d, edicts %d", views, g_KcActive, g, made, seen, g_Rescues, GetEntityCount());
-    PrintToServer("state %d mode %s layout %s score %d:%d, teams %d v %d (%d alive), spawns %d (in view %d, fallback %d), idle %d, relocated %d", g_State, MODE_KEY[g_Mode], g_Large ? "large" : "small", g_Score[2], g_Score[3], t[2], t[3], alive, g_SpPicks, g_SpInView, g_SpFallback, g_BotIdle, g_BotRelocated);
+    PrintToServer("state %d mode %s layout %s score %d:%d, teams %d v %d (%d alive), spawns %d (in view %d, fallback %d), idle %d, relocated %d, closed nav areas %d", g_State, MODE_KEY[g_Mode], g_Large ? "large" : "small", g_Score[2], g_Score[3], t[2], t[3], alive, g_SpPicks, g_SpInView, g_SpFallback, g_BotIdle, g_BotRelocated, g_NavClosed);
     return Plugin_Handled;
 }
 public Action Cmd_Perf(int a)

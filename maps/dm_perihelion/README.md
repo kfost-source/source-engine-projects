@@ -49,6 +49,20 @@ In the game: `!guns` (or `sm_guns` in the console) opens the loadout menu, and `
 | `ph_edit` | the spawn and zone editor |
 | `ph_kc`, `ph_perf`, `ph_zones` | state, timing and zones, in the server console |
 
+## How the bots play
+
+The game's own bots still find their way, see, aim and shoot. A layer on top (`scripting/perihelion/human.sp`) changes how they move and what they decide, so they don't all play alike:
+
+* **Temperaments.** Each bot is a rusher, flanker, anchor, marksman or roamer for as long as it stays. That sets how it fights, when it loses its nerve and which weapons it prefers, and its mood varies a little every life.
+* **Moving in a fight.** They strafe with uneven rhythm, step out and stop to shoot, crouch, push in, back off or jump, depending on range, weapon and health. Stock bots mostly stand still.
+* **Losing sight of someone.** They peek and shuffle at the corner, then chase, come round from the side or hold the angle. Stock bots freeze and stare.
+* **Reacting.** Nearby shots make them look round, a little late and not quite at the right spot. A hurt bot may break off for a second or two. Some go back for whoever killed them; flankers avoid the way that got them killed.
+* **Choosing where to go.** Each life has its own taste in routes. Some go along with the nearest teammate, people included, and careful ones stop to watch for a moment.
+
+`ph_bot_human 0` gives stock behaviour. `2` or `3` gives the layer to one team only, to compare them side by side. It makes the bots neither stronger nor weaker: use `ph_bot_difficulty` for that.
+
+Not changed: how their aim travels to a target, which is still the way Counter-Strike: Source bots turn and track. They don't learn from earlier matches either.
+
 ## Spawn and zone editor
 
 Give yourself admin rights with the *config* flag, join a team and type `ph_edit` in the console. Stand where the point should be, look the way players should face, and pick an entry: add a core, ring or team start point, place or resize a Domination zone or a Hardpoint, remove the nearest point, or save.
@@ -72,6 +86,7 @@ Saving writes `addons/sourcemod/configs/perihelion/<map>.cfg`. For this map `map
 | `ph_bot_fill` | 0 | 1: ph_bots counts everyone, so bots leave as humans join. |
 | `ph_bot_objective` | 0.7 | Share of bots that go for the zones in objective modes. |
 | `ph_bot_idle` | 4.0 | Seconds a bot may stand still out of combat before it is sent somewhere. |
+| `ph_bot_human` | 1 | Human-like bots: 0 stock behaviour, 1 all bots, 2 Lodge team only, 3 Diner team only (to compare). |
 | `ph_killcam` | 1 | Show killcams to human players. |
 | `ph_killcam_lead` | 2.5 | Seconds of play before the kill that a killcam shows. |
 | `ph_killcam_tail` | 0.8 | Most seconds a killcam holds the final view after the kill. A respawn always ends it. |

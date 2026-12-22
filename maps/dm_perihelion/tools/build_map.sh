@@ -16,4 +16,5 @@ case "$MODE" in
   *)     step vvis vvis -low -fast -game "$G" "$F"; step vrad vrad -low -ldr -fast -game "$G" "$F" ;;
 esac
 mkdir -p "$SRCDS/cstrike/maps"; cp "$D/$MAP.bsp" "$SRCDS/cstrike/maps/"
+[ -d "$WORK/client/cstrike" ] && { mkdir -p "$WORK/client/cstrike/maps"; cp "$D/$MAP.bsp" "$WORK/client/cstrike/maps/"; }
 ls -la "$D/$MAP.bsp" | awk '{printf "bsp %.1f MB\n", $5/1048576}'

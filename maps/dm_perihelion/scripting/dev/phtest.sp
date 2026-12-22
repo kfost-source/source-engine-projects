@@ -20,6 +20,7 @@ public void OnPluginStart()
     RegServerCmd("pt_human", Cmd_Human, "print state of the human client");
     RegServerCmd("pt_mass", Cmd_Mass, "pt_mass <n>: one enemy kills the human and n-1 bots on the same tick");
     RegServerCmd("pt_slay", Cmd_Slay, "the human dies to world damage");
+    RegServerCmd("pt_cam", Cmd_Cam, "pt_cam x y z pitch yaw: put the human's free camera there");
     RegServerCmd("pt_panels", Cmd_Panels, "close all client menus");
     RegServerCmd("pt_give", Cmd_Give, "pt_give <userid> <weapon>");
 }
@@ -89,6 +90,18 @@ public Action Cmd_Mass(int a)
     SDKHooks_TakeDamage(h, k, k, 500.0, DMG_BULLET);
     for (int i = 1; i <= MaxClients && done < n; i++) if (i != h && IsClientInGame(i) && IsPlayerAlive(i) && GetClientTeam(i) == GetClientTeam(h)) { SDKHooks_TakeDamage(i, k, k, 500.0, DMG_BULLET); done++; }
     PrintToServer("killed %d players on one tick by %N in %.2f ms", done, k, (GetEngineTime() - t) * 1000.0);
+    return Plugin_Handled;
+}
+public Action Cmd_Cam(int a)
+{
+    int h = 0; for (int i = 1; i <= MaxClients; i++) if (IsClientInGame(i) && !IsFakeClient(i)) h = i;
+    if (!h) return Plugin_Handled;
+    if (!IsPlayerAlive(h)) { PrintToServer("cam: human is not alive"); return Plugin_Handled; }
+    float p[3], r[3]; char x[16];
+    for (int i = 0; i < 3; i++) { GetCmdArg(i + 1, x, sizeof(x)); p[i] = StringToFloat(x); }
+    for (int i = 0; i < 2; i++) { GetCmdArg(i + 4, x, sizeof(x)); r[i] = StringToFloat(x); }
+    SetEntityMoveType(h, MOVETYPE_NOCLIP); SetEntProp(h, Prop_Data, "m_takedamage", 0); p[2] -= 64.0;
+    TeleportEntity(h, p, r, view_as<float>({0.0, 0.0, 0.0}));
     return Plugin_Handled;
 }
 public Action Cmd_Panels(int a)

@@ -26,17 +26,9 @@ RX, RY = 1700, 1300    # ring half size
 WALLH = 208            # core boundary wall
 
 # ----------------------------------------------------------------- palette
-D = 'dev/'
-P = dict(
-    ground=Tex(D + 'dev_measuregeneric01', 0.25, 32), plaza=Tex(D + 'dev_measuregeneric01b', 0.25, 16),
-    deck=Tex(D + 'dev_measuregeneric01', 0.25, 16), side=Tex(D + 'dev_measurewall01a'),
-    lodge=Tex(D + 'dev_measurewall01c'), lodge_in=Tex(D + 'dev_measurewall01a'), lodge_floor=Tex(D + 'dev_measuregeneric01b'),
-    diner=Tex(D + 'dev_measurewall01d'), diner_in=Tex(D + 'dev_measurewall01b'), diner_floor=Tex(D + 'dev_measuregeneric01'),
-    garage=Tex(D + 'dev_measurewall01d'), roof=Tex(D + 'dev_measuregeneric01'), core_wall=Tex(D + 'dev_measurewall01b'),
-    block=Tex(D + 'dev_measurewall01a'), cover=Tex(D + 'dev_measurecrate01'), step=Tex(D + 'dev_measuregeneric01b'),
-    car=Tex(D + 'dev_measurewall01c', align='face'), pylon=Tex(D + 'dev_measurewall01a', align='face'),
-    gate=Tex(D + 'dev_measuregeneric01b'), cliff=Tex(D + 'dev_measurewall01b', 0.5, 64), pool=Tex(D + 'dev_measurewall01c'),
-)
+GREY_LM = dict(ground=32, cliff=64)
+P = {k: Tex('perihelion/grey/' + k, 0.25, GREY_LM.get(k, 16), 'face' if k in ('car', 'pylon') else 'world') for k in
+     'ground plaza deck side lodge lodge_in lodge_floor diner diner_in diner_floor garage roof core_wall block cover step car pylon gate cliff pool'.split()}
 
 M = Map(skyname='sky_day01_05', maxpropscreenwidth='-1', detailvbsp='detail.vbsp', detailmaterial='detail/detailsprites')
 

@@ -66,7 +66,7 @@ s.cmd('ph_tdm_limit 1'); die(); ok = until(lambda: 'state 3' in s.cmd('ph_kc'), 
 while time.time() - t < 40 and not re.search(r'state [012] ', s.cmd('ph_kc')):
     cl.cmd('menuselect 2'); time.sleep(.3); cl.cmd('menuselect 1'); time.sleep(.5)
 k = until(lambda: (m := re.search(r'state 2 mode (\w+)', s.cmd('ph_kc'))) and m[1], 30); check('vote changes the mode for the next match', k == 'dom', k)
-s.cmd('ph_dom_limit 1; ph_dom_rate 0.2'); until(lambda: 'state 3' in s.cmd('ph_kc'), 60); t = time.time(); m0 = re.search(r'map     : (\S+)', s.cmd('status'))[1]
+s.cmd('ph_dom_limit 1; ph_dom_rate 0.2'); t = time.time(); ok = until(lambda: 'state 3' in s.cmd('ph_kc'), 150); check('a Domination match ends at its limit', bool(ok), f'after {time.time() - t:.0f} s; ' + re.sub(r'\s+', ' ', s.cmd('ph_zones'))[:230]); t = time.time(); m0 = re.search(r'map     : (\S+)', s.cmd('status'))[1]
 while time.time() - t < 40:
     try:
         if not 'state 3' in s.cmd('ph_kc'): break

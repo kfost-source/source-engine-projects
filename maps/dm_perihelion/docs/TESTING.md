@@ -2,7 +2,7 @@
 
 Every figure here was measured on one machine: 6 core i5-8400, 7 GB of memory, GTX 1060 3 GB, Ubuntu 26.04. Server: Counter-Strike: Source dedicated server (app 232330, 32-bit), 66.67 ticks per second, `-insecure`.
 A box is ticked only when the test was run and passed. Unticked items say why.
-Bot matches for the pace figures run at four times normal speed on three servers at once; times are in game seconds.
+Bot matches for the pace figures run at four times normal speed on two or three servers at once; times are in game seconds.
 
 ## Platform and baseline (Phase 0)
 
@@ -44,6 +44,9 @@ The game's nav generator walks straight through brushes that can be toggled, so 
 | Sampled floor points inside the car's hull that the mesh called walkable | 288 of 853 | 0 of 489 |
 | Nav areas inside the car | 0 | 17 |
 | Nav areas on its roof | 2 | 19 |
+
+A second fault: the generator also drew links for drops and climbs that no player can make, such as from the parts loft through its parapet into the garage. Bots followed them and stood at the edge.
+`tools/navlinks.py` now tries every drop and climb in the running map with a player-sized hull. 25 were impossible and are removed, 353 remain, and every room and area can still be reached.
 
 ## Plain local game, no mod (map script)
 
@@ -95,6 +98,37 @@ Run in a separate copy of the game client, 1 player and 11 bots.
 
 Found and fixed on the way: the first trigger press after each respawn was swallowed, because the plugin chose the rifle through the game's weapon list. A press now reaches the server within 0.04 s. Movement keys were never affected.
 
+### Killcam by weapon
+
+`tools/kctest.py` stages a bot, a weapon and a distance, and photographs the replay. Pictures: `docs/screenshots/killcam_*.jpg`.
+
+| Kill | Result |
+|---|---|
+| Rifle (AK-47, M4A1) | killer's view and gun, victim's ghost where the player stood, ends on the kill |
+| Sniper (AWP) | the same, including the zoom through the scope for the shot |
+| Knife | the same, at arm's length |
+| Grenade, thrower already dead | the thrower's view of the throw, shown with 0 HP |
+| Four deaths on one tick | four respawns on time |
+
+Fixed on the way: the near edge of the view cut into large guns. The gun is now drawn 2.5 times larger and further away, which looks the same and is no longer cut (`ph_killcam_gun_size`).
+
+### 50 bots and a person
+
+`tools/livetest.py crowd 6 10`: the real client plays for 6 minutes at 1920 x 1080, then leaves the server for 10.
+
+| Check | Result |
+|---|---|
+| 50 bots stay with a person connected | 26 v 25 with the person counted |
+| Server while the person plays | 66.66 ticks per second, 7 gaps over 22 ms in 6 minutes, the longest 97 ms, at most 555 edicts |
+| The person's respawns and killcams | 5 respawns at 3.000 s, 5 killcams |
+| Client frame rate, playing | median 163, lowest tenth under 94, lowest single reading 21 |
+| Client frame rate during a killcam | median 286, lowest 200 |
+| Client frame rate from 41 viewpoints with the 50 bots fighting (`tools/viewfps.py`) | median 162, slowest view 90 (the truck lot, looking across the whole map) |
+| After the person leaves | the engine drops all bots; all 50 are back after 0.9 s |
+| 10 minutes with nobody connected | 866 respawns, 2.999 to 3.000 s, no rescues |
+
+The frame limit was raised to 300 for this. Readings come from the client's `stats` command; in a spot check it gave 183 to 259 while the on-screen counter showed 286, so it does not flatter.
+
 ## Objective rules
 
 `tools/modetest.py dom` and `hp`, with bots placed in the zones by a test command.
@@ -117,19 +151,21 @@ Found and fixed on the way: the first trigger press after each respawn was swall
 
 ## Pace, 6v6 Team Deathmatch
 
-12 bot matches with the human-like bots, 63.3 minutes, 1,621 kills (`tools/tunep.sh s2 4 4 mode=tdm layout=small bots=12`).
+24 bot matches on the final map, bot map, patrol points and bots: 121.9 minutes, 3,456 kills (`tools/tune.sh` on two servers side by side, then `tools/pace.py`). Hard bots, two series of 12.
 
 | Target | Result | |
 |---|---|---|
-| Median time to first enemy sighting under 5 s | 3.49 s | met |
-| Median life 15 to 25 s | 20.15 s | met |
-| Spawn sides flip at least every 90 s | one flip every 55 s over both teams; 110 s if each team is counted alone | met as written |
-| No position above 12 % of kills | 2.4 % | met |
-| Each lane 25 to 45 % of traffic | deck 29, plaza 45, alley 26 % | met, plaza at the limit |
-| 200 spawns, under 2 % in enemy view | 1,595 spawns, 0.0 % | met |
+| Median time to first enemy sighting under 5 s | 3.51 s | met |
+| Median life 15 to 25 s | 18.76 s | met |
+| Spawn sides flip at least every 90 s | one flip every 48 s over both teams; 97 s if each team is counted alone | met as written |
+| No position above 12 % of kills | 3.0 % | met |
+| Each lane 25 to 45 % of traffic | deck 28.5, plaza 44.6, alley 26.9 % | met, plaza close to the limit: the second series alone gave it 45.8 % |
+| 200 spawns, under 2 % in enemy view | 3,399 respawns, 0.0 % | met |
 | Respawn delay | 2.999 to 3.000 s | met |
 | Overlapping spawns, watchdog rescues | 0, 0 | met |
-| No bot in one spot for over 10 s | 8 stays of 10 to 14 s, 0.2 % of bot time | narrowly missed |
+| No bot in one spot for over 10 s | 17 stays of 10 s or more, the longest 21 s, 0.2 % of bot time | narrowly missed |
+
+The lodge won 15 of the 24 and the diner 9, with 1,754 kills to 1,702: 51 % to 49 %.
 
 ## Is the map fair, or were the bots?
 

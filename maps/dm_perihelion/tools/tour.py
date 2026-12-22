@@ -45,4 +45,4 @@ def main():
     C = 4; s = Image.new('RGB', (C * 480, (len(ims) + C - 1) // C * 270))
     for i, im in enumerate(ims): s.paste(im, (i % C * 480, i // C * 270))
     s.save(R + f'/build/shots/{sheet}.jpg', quality=82); c.cmd('cl_drawhud 1; r_drawviewmodel 1'); print(len(ims), 'views', s.size)
-main()
+if __name__ == "__main__": main()

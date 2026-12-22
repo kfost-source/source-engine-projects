@@ -67,3 +67,11 @@ The build scripts run on Linux and need Python 3 with Pillow, Counter-Strike: So
 ## Credits
 
 Counter-Strike: Source, the Source engine and the game's stock content belong to Valve. This is an independent project and is not affiliated with or endorsed by Valve.
+
+## License
+
+Copyright (C) 2026 Kurt Foster
+
+The original work in this repository, including the maps, textures, mods, scripts and documents, is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). You may use, change and share it. If you share it or a version you changed, keep the copyright notice, use the same license and make the source available. It comes without any warranty.
+
+The license does not cover anything that belongs to others, such as Counter-Strike: Source, the Source engine and the stock content the maps refer to. The Perihelion mod is built on [SourceMod](https://www.sourcemod.net/), which is licensed under GPL version 3 with an exception that allows use with the Source engine.

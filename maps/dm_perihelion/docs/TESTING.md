@@ -24,6 +24,7 @@ Measured by tracing player hulls and bullet lines between every standing point i
 | Most fights at 300 to 900 units | 56 % of open lines are in that range, median 506 |
 | One sightline of about 1500 units | 99 % are under 1,462. A few slivers are longer, the longest 2,003, so this target is slightly missed |
 | Stairs can be walked upright | yes on both, no crouch-only stretch |
+| No lane more than 2 s from another | Met next to the plaza: from the deck or the alley, 90 % of positions reach it within 1.7 s (median 0.8 s). Not met between the two outer lanes: deck to alley takes 4.0 s, alley to deck 4.4 s (medians), because the plaza lies between them |
 
 ## Plain local game, no mod (map script)
 
@@ -40,3 +41,67 @@ Run in a separate copy of the game client, 1 player and 11 bots.
 | Script errors | none |
 | Round setting after starting another map, and after leaving to the menu | back to 0 both times |
 | Under the server mod | script inactive, match runs normally |
+
+## Player functions, with a real client
+
+`tools/humantest.py 100`: one player on the test client, 11 bots.
+
+| Check | Result |
+|---|---|
+| Join a running match | spawned |
+| Loadout menu | Galil, USP and flashbang chosen, given at the next spawn |
+| Loadout remembered after leaving and coming back | yes |
+| Killcam plays by itself | camera on from 0.04 to 2.85 s after death |
+| `+use` ends it early | camera off at 1.04 s, respawn still at 2.999 s |
+| Spawn editor adds, deletes and saves | 55, then 56, then 55 core points in the file |
+| 100 respawns, each 3.0 s +- 0.1 | 101 respawns, 2.999 to 3.000 s |
+| Mode vote | the next match ran in the voted mode |
+| Map vote | loaded the voted map. It has no zones, so the plugin played Team Deathmatch there and kept the voted mode for later |
+
+## Objective rules
+
+`tools/modetest.py dom` and `hp`, with bots placed in the zones by a test command.
+
+| Domination | Result |
+|---|---|
+| Neutral zone, one player | 10.13 s |
+| Two players, four players | 6.75 s, 4.99 s (the cap is twice the speed) |
+| Contested | progress frozen, owner unchanged |
+| Enemy zone | neutralised in 6.08 s, then captured in 10.12 s |
+| Points per 5 s with two zones, one zone | 1.98, 0.99 |
+| Score limit ends the match | yes |
+
+| Hardpoint | Result |
+|---|---|
+| Points per second held, contested | 0.99, 0 |
+| Order | Monorail, Diner, Pool deck, Lodge lobby, Service alley, Monorail |
+| Time between moves, set to 14 s for the test | 13.99 s |
+| Score limit ends the match | yes |
+
+## Pace, 6v6 Team Deathmatch
+
+12 bot matches with the human-like bots, 63.3 minutes, 1,621 kills (`tools/tunep.sh s2 4 4 mode=tdm layout=small bots=12`).
+
+| Target | Result | |
+|---|---|---|
+| Median time to first enemy sighting under 5 s | 3.49 s | met |
+| Median life 15 to 25 s | 20.15 s | met |
+| Spawn sides flip at least every 90 s | one flip every 55 s over both teams; 110 s if each team is counted alone | met as written |
+| No position above 12 % of kills | 2.4 % | met |
+| Each lane 25 to 45 % of traffic | deck 29, plaza 45, alley 26 % | met, plaza at the limit |
+| 200 spawns, under 2 % in enemy view | 1,595 spawns, 0.0 % | met |
+| Respawn delay | 2.999 to 3.000 s | met |
+| Overlapping spawns, watchdog rescues | 0, 0 | met |
+| No bot in one spot for over 10 s | 8 stays of 10 to 14 s, 0.2 % of bot time | narrowly missed |
+
+## Bot behaviour
+
+Inputs of 12 bots for about 8 minutes of play each, stock and with the human-like layer (`pt_habits`).
+
+| In a fight | Stock | Layer |
+|---|---|---|
+| Standing still | 62 % | 36 % |
+| Changes of strafe direction per minute | 12.7 | 44.4 |
+| Shots fired while moving | 33 % | 53 % |
+
+Layer against stock, 6v6 with sides swapped: 243 kills to 250, so the layer does not change how strong they are.

@@ -2,6 +2,7 @@
 ConVar cvBots, cvBotSkill, cvBotFill, cvBotObjective, cvBotIdle;
 Handle g_hMoveTo, g_hHunt, g_hAttacking;
 float g_BotPos[MAXPLAYERS + 1][3], g_BotStill[MAXPLAYERS + 1], g_BotNextGoal[MAXPLAYERS + 1];
+bool g_PatOwn;                                                         // the map config has its own patrol list
 int g_BotIdle, g_BotRelocated; ConVar g_hBotStop;
 Address g_NavAreas; int g_oNavCount, g_oNavCenter, g_oNavCleared, g_NavClosed; float g_NavNext; bool g_HasCore; float g_CoreLo[2], g_CoreHi[2];     // core rectangle from the map config
 
@@ -89,12 +90,21 @@ void Bots_Think()
         if (g_State != ST_LIVE || busy || now < g_BotNextGoal[c]) continue;
         if (g_Mode == MODE_TDM) {                                     // patrol: always towards ground nobody has covered lately; the core first in the large layout
             if (Human_Plan(c, now)) continue;
+            if (!g_PatOwn) { Bot_Seek(c); g_BotNextGoal[c] = now + GetRandomFloat(9.0, 15.0); continue; }
             Bot_Wander(c, g_Large && c % 3 != 0); g_BotNextGoal[c] = now + GetRandomFloat(4.0, 7.0); continue;
         }
         if (float(c * 37 % 100) >= cvBotObjective.FloatValue * 100.0) continue;
         float goal[3];
         if (Bot_Goal(c, goal)) { Bot_Go(c, goal); g_BotNextGoal[c] = now + GetRandomFloat(2.5, 4.5); }
     }
+}
+/* A map without a patrol list: spawn points sit in the two bases, so bots would only circle their own. Head for roughly where some enemy is. */
+static void Bot_Seek(int c)
+{
+    int n, pick, team = GetClientTeam(c); float q[3];
+    for (int o = 1; o <= MaxClients; o++) if (IsClientInGame(o) && IsPlayerAlive(o) && GetClientTeam(o) == 5 - team && GetRandomInt(0, n++) == 0) pick = o;
+    if (!pick) { if (g_hHunt != null) SDKCall(g_hHunt, c); return; }
+    GetClientAbsOrigin(pick, q); q[0] += GetRandomFloat(-250.0, 250.0); q[1] += GetRandomFloat(-250.0, 250.0); Bot_Go(c, q);
 }
 static void Bot_Wander(int c, bool core = false)
 {

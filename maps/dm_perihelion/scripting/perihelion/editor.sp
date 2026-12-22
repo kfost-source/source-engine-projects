@@ -87,7 +87,7 @@ void Config_Load()
     }
     delete kv;
     if (g_SpN == 0) Spawns_FromMap();
-    if (g_PatN == 0) for (int i = 0; i < g_SpN; i++) if (g_SpArea[i] != AREA_START) Patrol_Add(g_SpPos[i], g_SpArea[i]);   // no list: patrol the spawn points
+    g_PatOwn = g_PatN > 0; if (g_PatN == 0) for (int i = 0; i < g_SpN; i++) if (g_SpArea[i] != AREA_START) Patrol_Add(g_SpPos[i], g_SpArea[i]);   // no list: patrol the spawn points
     LogMessage("map config: %d spawn points, %d patrol points, %d domination zones, %d hardpoints", g_SpN, g_PatN, g_DomN, g_HardN);
 }
 bool Config_Save()

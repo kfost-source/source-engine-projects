@@ -20,7 +20,7 @@ if [ "$MODE" != grey ] && [ "$MODE" != los ]; then
   python3 tools/pack.py "$D/$MAP.vmf" "$D/pack.txt"
   ( cd "$SDK/bin/x64"; runtool bspzip -game "$G" -addlist "$F.bsp" "$(winpath "$D/pack.txt")" "$F.packed.bsp" ) >"$D/pack.log" 2>&1 || { echo "pack FAILED"; tail -5 "$D/pack.log"; exit 1; }
   [ -s "$D/$MAP.packed.bsp" ] || { echo "pack wrote nothing"; tail -5 "$D/pack.log"; exit 1; }
-  mv "$D/$MAP.packed.bsp" "$D/$MAP.bsp"
+  mv "$D/$MAP.packed.bsp" "$D/$MAP.bsp"; python3 tools/checkbsp.py "$D/$MAP.bsp"
 fi
 # replace by rename, so a running server or client keeps the file it has open
 for d in "$SRCDS" "$WORK/client"; do [ -d "$d/cstrike" ] || continue; mkdir -p "$d/cstrike/maps"; cp "$D/$MAP.bsp" "$d/cstrike/maps/.$MAP.new"; mv "$d/cstrike/maps/.$MAP.new" "$d/cstrike/maps/$MAP.bsp"; done

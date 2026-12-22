@@ -187,7 +187,7 @@ def cover(x, y, z, lx, ly, h, yaw=0, mat=None, kind=None):
                     s.append(tube(c0, c1, 17, R('trim_dark'), 10))
         elif kind == 'stock': s = [B(-X + 4, -Y + 4, 0, X - 4, Y - 4, 16, R('trim_dark')), B(-X, -Y, 16, X, Y, h, mats(R('rail_body', .25, shift=(0, int(h * 4) - 512 + 200)), top=R('rail_roof')))]
         elif kind == 'car':
-            mdl, dz = CARS[int(abs(x + y)) % len(CARS)]; prop('props_vehicles/' + mdl, x, y, z + dz, yaw + (90 if ly > lx else 0), 1); return
+            mdl, dz = CARS[int(abs(x + y)) % len(CARS)]; prop('props_vehicles/' + mdl, x, y, z + dz, yaw + (90 if ly > lx else 0), 1, disablevertexlighting='1'); return          # vrad writes an empty light file for the hatchback, which crashes the client
     f = lambda p: p
     if yaw: s, f = rotate(s, (x, y, z), yaw)
     M.detail(s)

@@ -96,7 +96,7 @@ Run in a separate copy of the game client, 1 player and 11 bots.
 
 ## Bot behaviour
 
-Inputs of 12 bots for about 8 minutes of play each, stock and with the human-like layer (`pt_habits`).
+Inputs of 12 bots, about 31 minutes of bot time for each kind: stock, and with the human-like layer (`pt_habits`).
 
 | In a fight | Stock | Layer |
 |---|---|---|
@@ -105,3 +105,15 @@ Inputs of 12 bots for about 8 minutes of play each, stock and with the human-lik
 | Shots fired while moving | 33 % | 53 % |
 
 Layer against stock, 6v6 with sides swapped: 243 kills to 250, so the layer does not change how strong they are.
+
+## A crash found and fixed
+
+The first final-quality build crashed the client when the view crossed the three wrecked hatchbacks in the motel's back court, for example from the west window of a ground-floor guest room.
+`vrad -StaticPropLighting` writes light files with no mesh in them for `car001a_hatchback`, and the client crashes on drawing the prop.
+
+| Build | Crashes |
+|---|---|
+| Cars with baked prop light | 5 in 6 starts |
+| Cars with `disablevertexlighting` | 0 in 6 starts |
+
+The same fault had stopped `buildcubemaps`, which now finishes in LDR and HDR. `tools/checkbsp.py` refuses a map with such a file, and `tools/build_map.sh` runs it on every build.

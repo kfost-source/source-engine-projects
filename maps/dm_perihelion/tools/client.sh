@@ -23,7 +23,7 @@ setup(){
 case "${1:-}" in
   start) shift; alive && { echo "already running"; exit 1; }
     setup; cd "$CL" || exit 1
-    LD_LIBRARY_PATH="$CL/bin/linux64:${LD_LIBRARY_PATH:-}" SteamAppId=240 setsid nohup taskset -c 2-5 ./cstrike_linux64 -game cstrike -insecure -novid -windowed -noborder \
+    LD_LIBRARY_PATH="$CL/bin/linux64:${LD_LIBRARY_PATH:-}" SteamAppId=240 setsid nohup taskset -c 2-5 ./cstrike_linux64 -game cstrike -insecure -nobreakpad -nominidumps -novid -windowed -noborder \
       -w "$W" -h "$H" -console -usercon -condebug -conclearlog -nojoy +hostport "$CPORT" +exec rcon_local.cfg +net_start +sv_lan 1 +volume 0 +fps_max 60 "$@" > "$LOG" 2>&1 < /dev/null &
     echo $! > "$PIDF"
     PORT="$CPORT" python3 -c "import sys; sys.path.insert(0,'$REPO/tools'); import rcon; rcon.wait(limit=${BOOT_LIMIT:-90})" && echo "client up, pid $(cat "$PIDF")" || { tail -20 "$LOG"; exit 1; } ;;

@@ -74,16 +74,20 @@ def reach(A, i, avoid=lambda a: False):
         for j in A[Q.pop()].con:
             if j in A and j not in S and not avoid(A[j]): S.add(j); Q.append(j)
     return S
-CORE = lambda a: abs(a.c()[0]) > 1010 or abs(a.c()[1]) > 760          # 'avoid' for the small layout
+GATES = [(-1016, 346, 0), (-1016, -304, 0), (1016, -346, 0), (1016, 304, 0), (-504, 766, 0), (836, 766, 48), (296, -766, 0), (-836, -766, 0)]
+CORE = lambda a: any(a.x0 < x < a.x1 and a.y0 < y < a.y1 and abs(a.c()[2] - z) < 40 for x, y, z in GATES) or any(a.x0 < x < a.x1 and a.y0 < y < a.y1 for x, y in ((1016, 304),)) or max(abs(a.c()[0]) - 1016, abs(a.c()[1]) - 766) > 0   # small layout
 ROOMS = {'lobby': (-500, 0, 0), 'laundry': (-520, 230, 0), 'guest 1': (-520, 400, 0), 'guest 2': (-280, 480, 0), "manager's flat": (-470, 20, 136), 'guest 3': (-500, 200, 136), 'guest 4': (-500, 400, 136), 'guest 5': (-280, 480, 136),
   'walkway': (-360, 120, 136), 'balcony': (-520, -150, 136), 'dining': (440, 40, 0), 'kitchen': (500, -340, 0), 'garage': (260, -430, 0), 'lounge': (420, 30, 136), 'storeroom': (500, -240, 136), 'loft': (240, -520, 136), 'catwalk': (400, -280, 136),
   'car': (0, 0, -36), 'car roof': (60, -90, 60), 'pool deep': (600, 600, -64), 'pool shallow': (380, 560, 0), 'deck': (700, 500, 48), 'alley east': (300, -660, 0), 'alley west': (-500, -500, 0), 'garden': (-820, 300, 0), 'yard': (820, -300, 0)}
-RINGS = {'back court': (-1400, 0, 0), 'maintenance': (400, 850, 0), 'truck lot': (1150, -300, 0), 'wash': (-500, -1100, -48)}
+RINGS = {'back court': (-1400, 0, 0), 'maintenance': (400, 850, 0), 'truck lot': (1150, -300, 0), 'wash': (-300, -1100, -48)}
 def main():
     I = {}; A = load(sys.argv[1], I); print(I)
     T, C = (-850, 200, 2), (850, -200, 2)
     big = at(A, *T); assert big
     full, core = reach(A, big.id), reach(A, big.id, CORE); back = [a.id for a in A.values() if a.id in full and big.id not in reach(A, a.id)] if len(A) < 6000 else []
+    for x, y, z in GATES:
+        g = [a for a in A.values() if a.x0 < x + 4 and a.x1 > x - 4 and a.y0 < y + 80 and a.y1 > y - 80 and abs(a.c()[2] - z) < 30] if abs(x) == 1016 else [a for a in A.values() if a.y0 < y + 4 and a.y1 > y - 4 and a.x0 < x + 80 and a.x1 > x - 80 and abs(a.c()[2] - z) < 30]
+        print('gate', (x, y), 'areas', len(g), 'deepest', round(max([(a.x1 - a.x0) if abs(x) == 1016 else (a.y1 - a.y0) for a in g], default=0)))
     print(f'reachable from the garden: {len(full)}/{len(A)} areas, small layout {len(core)}; one-way traps {len(back)}', [tuple(map(round, A[i].c())) for i in back[:8]])
     lost = [a for a in A.values() if a.id not in full]; lost.sort(key=lambda a: -(a.x1 - a.x0) * (a.y1 - a.y0)); print('unreachable, largest:', [tuple(map(round, a.c())) for a in lost[:8]])
     sp = 250.0

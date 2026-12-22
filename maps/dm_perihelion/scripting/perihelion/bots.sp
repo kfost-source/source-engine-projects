@@ -64,17 +64,21 @@ void Bots_Think()
             g_BotIdle++; Stats_Line("I,%d,%.1f,%.0f,%.0f,%.0f,0", c, still, p[0], p[1], p[2]);
             Bot_Wander(c); g_BotNextGoal[c] = now + 2.0; continue;
         }
-        if (g_State != ST_LIVE || g_Mode == MODE_TDM || busy || now < g_BotNextGoal[c]) continue;
+        if (g_State != ST_LIVE || busy || now < g_BotNextGoal[c]) continue;
+        if (g_Mode == MODE_TDM) {                                     // large layout: keep the fight centred on the core, the ring feeds it
+            if (g_Large && c % 3 != 0) { Bot_Wander(c, true); g_BotNextGoal[c] = now + GetRandomFloat(7.0, 13.0); }
+            continue;
+        }
         if (float(c * 37 % 100) >= cvBotObjective.FloatValue * 100.0) continue;
         float goal[3];
         if (Bot_Goal(c, goal)) { Bot_Go(c, goal); g_BotNextGoal[c] = now + GetRandomFloat(2.5, 4.5); }
     }
 }
-static void Bot_Wander(int c)
+static void Bot_Wander(int c, bool core = false)
 {
     for (int k = 0; k < 12 && g_SpN > 0; k++) {
         int i = GetRandomInt(0, g_SpN - 1);
-        if (Spawns_Active(i) && GetVectorDistance(g_SpPos[i], g_BotPos[c]) > 500.0) { Bot_Go(c, g_SpPos[i]); return; }
+        if (Spawns_Active(i) && (!core || g_SpArea[i] == AREA_CORE) && GetVectorDistance(g_SpPos[i], g_BotPos[c]) > 500.0) { Bot_Go(c, g_SpPos[i]); return; }
     }
     if (g_hHunt != null) SDKCall(g_hHunt, c);
 }

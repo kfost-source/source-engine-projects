@@ -15,7 +15,7 @@ case "${1:-}" in
     if [ "$ARCH" = 64 ]; then BIN=./srcds_linux64; LIB="bin/linux64:cstrike/bin/linux64"; else BIN=./srcds_linux; LIB="bin:cstrike/bin"; fi
     # The password goes in through a private cfg, never on the command line.
     ( umask 077; echo "rcon_password \"$(cat "$REPO/tools/.rcon_pw")\"" > cstrike/cfg/rcon_local.cfg )
-    LD_LIBRARY_PATH=".:$LIB:${LD_LIBRARY_PATH:-}" setsid nohup "$BIN" -game cstrike -console -usercon -insecure -nohltv \
+    LD_LIBRARY_PATH=".:$LIB:${LD_LIBRARY_PATH:-}" setsid nohup taskset -c "${CORES:-0,1}" "$BIN" -game cstrike -console -usercon -insecure -nohltv \
       -ip "${IP:-0.0.0.0}" -port "$PORT" -maxplayers "$SLOTS" $TICKARGS +sv_lan "${LAN:-1}" +exec rcon_local.cfg +map "$M" "$@" \
       > "$LOG" 2>&1 < /dev/null &
     echo $! > "$PIDF"; echo "started pid $! map $M port $PORT slots $SLOTS"

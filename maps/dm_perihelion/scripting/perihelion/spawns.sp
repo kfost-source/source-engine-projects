@@ -106,6 +106,7 @@ int Spawns_Pick(int c)
             float d = GetVectorDistance(g_SpPos[i], g_DeadPos[k]);
             if (d < 450.0) s -= (g_DeadTeam[k] == team ? 34.0 : -6.0) * (1.0 - age / 7.0) * (1.0 - d / 600.0);
         }
+        if (g_SpArea[i] == AREA_RING) s -= 12.0;
         s += Mode_SpawnBonus(g_SpPos[i], team);
         idx[n] = i; sc[n++] = s;
     }

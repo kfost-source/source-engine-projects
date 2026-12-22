@@ -144,6 +144,7 @@ def plaza_steps():
     stairs(-280, -400, -160, -320, PLAZA, 0, 's', st)    # alley corner
     stairs(-520, -400, -400, -320, PLAZA, 0, 's', st)    # alley mid gap
     stairs(0, 400, 128, 540, PLAZA, DECK, 'n', st)       # pool deck
+    stairs(168, 288, 248, 400, PLAZA, DECK, 'n', st)     # plaza arm straight up to the deck
     stairs(260, 520, 320, 610, 0, DECK, 'w', st)         # shallow end of the pool
     M.add(ramp(460, 480, 540, 650, PLAZA, PLAZA, 0, 'w', P['pool']))
     M.add(ramp(-400, 560, -250, CY, 0, 0, DECK, 'e', P['deck']))
@@ -303,7 +304,7 @@ def monorail():
     # toppled neon sign
     cover(100, 170, PLAZA, 170, 22, 58, 12)
     # plaza cover
-    cover(-300, -330, PLAZA, 90, 36, 44, 20); cover(300, 330, PLAZA, 90, 36, 44, 20)
+    cover(-300, -330, PLAZA, 90, 36, 44, 20); cover(370, 345, PLAZA, 90, 36, 44, -10)
     cover(-60, 300, PLAZA, 56, 56, 48); cover(70, -300, PLAZA, 56, 56, 48)
     cover(-470, -280, PLAZA, 40, 96, 48); cover(470, 290, PLAZA, 40, 96, 48)
 
@@ -318,7 +319,7 @@ def open_areas():
     for x, y, d in ((170, 700, 1), (720, 650, 1), (470, 706, 1)):
         M.detail(box(x - 56, y - 44, DECK, x - 50, y + 44, DECK + 96, P['block']), box(x + 50, y - 44, DECK, x + 56, y + 44, DECK + 96, P['block']),
                  box(x - 60, y - 48, DECK + 96, x + 60, y + 48, DECK + 102, P['roof']))
-    rail(-90, 400, -8, 408, DECK, 36); rail(136, 400, 300, 408, DECK, 36); rail(380, 400, 512, 408, DECK, 36); rail(640, 430, 750, 438, DECK, 36)
+    rail(-90, 400, -8, 408, DECK, 36); rail(136, 400, 164, 408, DECK, 36); rail(252, 400, 300, 408, DECK, 36); rail(380, 400, 512, 408, DECK, 36); rail(640, 430, 750, 438, DECK, 36)
     cover(-60, 600, DECK, 40, 90, 44); cover(200, 560, DECK, 40, 60, 40); cover(860, 560, DECK, 60, 40, 44); cover(560, 440, DECK, 24, 24, 0.0 + 40) if False else None
     cover(900, 690, DECK, 60, 60, 56)
     # service alley
@@ -363,8 +364,11 @@ def boundary():
         z = DECK if (s, a) == ('n', 740) else 0
         r = {'w': (-CX - 24, a, -CX - 8, b), 'e': (CX + 8, a, CX + 24, b), 'n': (a, CY + 8, b, CY + 24), 's': (a, -CY - 24, b, -CY - 8)}[s]
         M.ent('func_brush', solids=[box(r[0], r[1], z, r[2], r[3], 150, P['gate'])], targetname='ph_gate', Solidity='0', vrad_brush_cast_shadows='0')
-        q = (r[0] - 24, r[1], r[2] + 24, r[3]) if s in 'we' else (r[0], r[1] - 24, r[2], r[3] + 24)
-        M.ent('func_nav_blocker', solids=[box(q[0], q[1], z - 8, q[2], q[3], z + 100, TRIGGER)], targetname='ph_gate_nav', teamToBlock='-1', StartDisabled='1')
+        # a raised gate track: it splits the nav mesh here, so blocking the gate blocks nothing else
+        t = (r[0] - 16, r[1], r[2] + 16, r[3]) if s in 'we' else (r[0], r[1] - 16, r[2], r[3] + 16)
+        M.add(box(t[0], t[1], z - 8 if z else 0, t[2], t[3], z + 8, P['side']))
+        q = ((r[0] + r[2]) / 2 - 4, r[1] + 8, (r[0] + r[2]) / 2 + 4, r[3] - 8) if s in 'we' else (r[0] + 8, (r[1] + r[3]) / 2 - 4, r[2] - 8, (r[1] + r[3]) / 2 + 4)
+        M.ent('func_nav_blocker', solids=[box(q[0], q[1], z, q[2], q[3], z + 60, TRIGGER)], targetname='ph_gate_nav', teamToBlock='-1', StartDisabled='1')
     # outer edge
     c = P['cliff']
     M.add(box(-RX - 64, -RY - 64, 0, -RX, RY + 64, 384, c), box(RX, -RY - 64, 0, RX + 64, RY + 64, 384, c))
@@ -379,7 +383,7 @@ def boundary():
 def ring_areas():
     b = mats(P['block'], top=P['roof'])
     def block(x0, y0, x1, y1, h, clip=True):
-        M.add(box(x0, y0, 0, x1, y1, h, b))
+        M.add(box(x0, y0, -60, x1, y1, h, b))
         if clip: M.add(box(x0, y0, h, x1, y1, SKY, CLIP))
     # west: motel back court, cabins and parked cars
     block(-1700, 700, -1480, 1000, 150); block(-1700, 200, -1500, 460, 150); block(-1340, 480, -1200, 620, 150); block(-1700, -500, -1520, -240, 150)
@@ -391,9 +395,12 @@ def ring_areas():
     cover(150, 1090, 0, 300, 70, 90); cover(-560, 1000, 0, 260, 60, 60, 8); cover(860, 1080, 0, 220, 70, 72, -10); cover(-900, 1120, 0, 120, 120, 80); cover(1250, 1050, 0, 90, 200, 72)
     # east: truck lot
     block(1500, 200, 1700, 520, 150)
-    cover(1330, 60, 0, 110, 360, 110, 8); cover(1420, -520, 0, 110, 360, 110, -14); cover(1220, -900, 0, 300, 110, 110, 5); cover(1250, 620, 0, 120, 90, 60); cover(1600, -150, 0, 64, 64, 64)
+    cover(1420, 180, 0, 110, 320, 110, 8); cover(1540, -480, 0, 110, 300, 110, -8); cover(1220, -900, 0, 300, 110, 110, 5); cover(1250, 620, 0, 120, 90, 60); cover(1600, -150, 0, 64, 64, 64)
     # south: desert wash, boulders and a culvert
-    cover(-800, -1130, -48, 140, 110, 84, 25); cover(-150, -1120, -48, 160, 90, 84, -12); cover(420, -1110, -48, 120, 120, 84, 40); cover(820, -880, 0, 110, 90, 64)
+    # rock spurs reach in from alternate sides, so the wash and the lot have no end-to-end sightline
+    block(-640, -1300, -440, -1010, 200); block(180, -1300, 360, -1040, 200); block(-240, -960, -60, -782, 170); block(-1180, -1000, -1032, -782, 170); block(760, -960, 900, -782, 170)
+    block(1240, -640, 1420, -500, 190); block(1180, 60, 1290, 330, 170); block(1500, -260, 1700, -60, 170)
+    cover(-800, -1130, -48, 140, 110, 84, 25); cover(-150, -1120, -48, 160, 90, 84, -12); cover(520, -1140, -48, 120, 120, 84, 40); cover(620, -880, 0, 110, 90, 64)
     cover(-1250, -870, 0, 120, 100, 70, 15); cover(-480, -870, 0, 160, 60, 60); cover(100, -880, 0, 60, 80, 60)
 
 
@@ -410,16 +417,17 @@ CORE_SPAWNS = [  # x, y, yaw
     # upper diner
     (430, 40, 135, FF), (560, -60, 135, FF), (500, -250, 180, FF), (230, -520, 90, FF),
     # deck
-    (-60, 690, 0, DECK), (330, 690, 180, DECK), (600, 700, 180, DECK), (940, 500, 180, DECK), (820, 480, 180, DECK), (400, 560, 180, 0),
+    (-60, 690, 0, DECK), (330, 690, 180, DECK), (600, 700, 180, DECK), (940, 500, 180, DECK), (820, 480, 180, DECK), (400, 560, 180, 0), (-110, 480, 0, DECK), (180, 480, 0, DECK), (720, 480, 180, DECK), (-300, 660, 0, 32),
     # alley
     (60, -640, 180), (-200, -690, 90), (-440, -520, 0), (-700, -500, 0), (-940, -680, 45), (-820, -640, 45), (330, -660, 180),
 ]
 RING_SPAWNS = [(x, y, 0 if x < 0 else 180) for x, y in (
     [(-1100, y) for y in (-560, -100, 60, 560, 720, 1000)] + [(-1420, y) for y in (-760, -380, -60, 100, 320, 760, 1100)] + [(-1600, y) for y in (-900, -100, 100, 580, 1100)]
-    + [(1100, y) for y in (-760, -560, -60, 100, 460, 760)] + [(1580, y) for y in (-1100, -760, -400, 60, 640, 900, 1150)] + [(1250, y) for y in (-1150, -700, -260, 380, 840, 1220)])]
+    + [(1100, y) for y in (-760, -560, -60, 100, 460, 760)] + [(1620, y) for y in (-1100, -760, 20, 640, 900, 1150)]
+    + [(1650, -340)] + [(1250, y) for y in (-1150, -720, -260, 400, 840, 1220)])]
 RING_SPAWNS += [(x, y, 270) for x, y in ((-700, 880), (-340, 1180), (-300, 880), (0, 1010), (330, 1010), (640, 1180), (640, 900), (1000, 1200))]
-RING_SPAWNS += [(x, y, 90) for x, y in ((-1000, -880), (-650, -860), (-260, -870), (300, -870), (640, -880))]
-RING_SPAWNS += [(x, y, 90, -48) for x, y in ((-1050, -1150), (-560, -1150), (120, -1150), (640, -1150))]
+RING_SPAWNS += [(x, y, 90) for x, y in ((-1000, -880), (-650, -870), (-330, -870), (300, -870), (480, -880))]
+RING_SPAWNS += [(x, y, 90, -48) for x, y in ((-1050, -1150), (-360, -1150), (60, -1150), (640, -1150))]
 START_T = [(-960 + 72 * i, -70 + 78 * j, 0) for j in range(8) for i in range(4)]
 START_CT = [(960 - 72 * i, 70 - 78 * j, 180) for j in range(8) for i in range(4)]
 DOM = [('A', -280, 110, 0, 130), ('B', -150, -90, PLAZA, 150), ('C', 270, -150, 0, 130)]

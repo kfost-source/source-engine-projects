@@ -23,6 +23,7 @@ bool g_Large;
 float g_MatchEnd, g_StateAt, g_WaitAt, g_Next01, g_Next05, g_Next1;
 float g_RespawnAt[MAXPLAYERS + 1], g_DiedAt[MAXPLAYERS + 1], g_ProtectUntil[MAXPLAYERS + 1];
 int g_PerfN; float g_PerfSum, g_PerfMax;
+int g_FrN, g_FrLate, g_FrBad; float g_FrLast, g_FrMax, g_FrSince;   // real time between server frames
 
 #include "perihelion/killcam.sp"
 #include "perihelion/stats.sp"
@@ -262,6 +263,8 @@ void Watchdog(float now)
 }
 public void OnGameFrame()
 {
+    float et = GetEngineTime(), gap = (et - g_FrLast) * 1000.0; g_FrLast = et;
+    if (g_FrN++ > 0) { if (gap > 22.0) g_FrLate++; if (gap > 50.0) g_FrBad++; if (gap > g_FrMax) g_FrMax = gap; } else g_FrSince = et;
     if (cvKcOn.BoolValue) Killcam_Frame();
     float now = GetGameTime();
     for (int c = 1; c <= MaxClients; c++) {
@@ -295,4 +298,11 @@ public Action Cmd_Kc(int a)
     PrintToServer("state %d mode %s layout %s score %d:%d, teams %d v %d (%d alive), spawns %d (in view %d, fallback %d), idle %d, relocated %d", g_State, MODE_KEY[g_Mode], g_Large ? "large" : "small", g_Score[2], g_Score[3], t[2], t[3], alive, g_SpPicks, g_SpInView, g_SpFallback, g_BotIdle, g_BotRelocated);
     return Plugin_Handled;
 }
-public Action Cmd_Perf(int a) { PrintToServer("respawns %d, mean %.2f ms, max %.2f ms", g_PerfN, g_PerfN ? g_PerfSum / g_PerfN : 0.0, g_PerfMax); g_PerfN = 0; g_PerfSum = g_PerfMax = 0.0; return Plugin_Handled; }
+public Action Cmd_Perf(int a)
+{
+    PrintToServer("respawns %d, mean %.2f ms, max %.2f ms", g_PerfN, g_PerfN ? g_PerfSum / g_PerfN : 0.0, g_PerfMax); g_PerfN = 0; g_PerfSum = g_PerfMax = 0.0;
+    float secs = GetEngineTime() - g_FrSince;
+    PrintToServer("frames %d in %.1f s = %.2f per second, gaps over 22 ms: %d, over 50 ms: %d, longest %.1f ms", g_FrN, secs, float(g_FrN) / FloatMax(0.01, secs), g_FrLate, g_FrBad, g_FrMax);
+    g_FrN = g_FrLate = g_FrBad = 0; g_FrMax = 0.0;
+    return Plugin_Handled;
+}

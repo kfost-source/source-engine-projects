@@ -20,10 +20,18 @@ def password():
 
 
 class Rcon:
-    def __init__(self, port=None, host='127.0.0.1', timeout=10):
-        self.addr = (host, int(port or os.environ.get('PORT', 27015)))
+    def __init__(self, port=None, host=None, timeout=10):
+        port = int(port or os.environ.get('PORT', 27015))
         self.timeout = timeout
-        self.connect()
+        # a server listens on every address, a game client only on the hostname's (127.0.1.1 on Debian/Ubuntu)
+        for h in [host] if host else ['127.0.0.1', '127.0.1.1']:
+            self.addr = (h, port)
+            try:
+                self.connect()
+                return
+            except ConnectionRefusedError:
+                err = sys.exc_info()[1]
+        raise err
 
     def connect(self):
         self.s = socket.create_connection(self.addr, self.timeout)

@@ -36,3 +36,5 @@ setup_sdk(){
   fi
   ln -sfn "$WORK" "$STEAM_COMPAT_DATA_PATH/pfx/dosdevices/p:"
 }
+# The engine ignores packets from 127.0.0.1, so local clients join through the LAN address.
+lan_ip(){ ip -4 route get 1.1.1.1 2>/dev/null | grep -oP 'src \K\S+'; }

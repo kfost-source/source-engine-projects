@@ -8,7 +8,7 @@ Players need nothing but the map, which the server sends them. Nothing on the cl
 
 ![The monorail car lifts off over the plaza at the end of a match](docs/screenshots/finale.jpg)
 
-Tested in the running game with up to 50 bots and one real player: [docs/TESTING.md](docs/TESTING.md) has every measurement, including the few targets that were missed. More pictures are in [docs/screenshots](docs/screenshots).
+Tested in the running game with up to 50 bots and one real game client played by a script: [docs/TESTING.md](docs/TESTING.md) has every measurement, including the few targets that were missed. More pictures are in [docs/screenshots](docs/screenshots).
 
 The finished map and plugin are under [Releases](https://github.com/kfost-source/source-engine-projects/releases), so you only need to build it to change it.
 

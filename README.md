@@ -27,7 +27,7 @@ A close-quarters map with its own server-side arcade mod. A motor lodge and a di
 
 * Team Deathmatch, Domination and Hardpoint, with 3 second respawns and a killcam from the opponent's own view.
 * Bots with different temperaments that strafe, peek, chase and fall back, on top of the game's own navigation and aiming.
-* Measured with 50 bots and one person: 66.66 ticks per second, with 10 gaps over 22 ms in 6 minutes.
+* Measured with 50 bots and one real game client played by a script: 66.66 ticks per second, with 10 gaps over 22 ms in 6 minutes.
 * 36 bot matches with 5,012 respawns: 0.0 % appeared in an enemy's view, and each side scored 50 % of the kills.
 
 **Status: finished.** The files to install are under [Releases](https://github.com/kfost-source/source-engine-projects/releases). The [test record](maps/dm_perihelion/docs/TESTING.md) lists each result, including the few targets that were missed.

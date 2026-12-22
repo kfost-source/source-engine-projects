@@ -26,6 +26,7 @@ public void OnPluginStart()
     RegServerCmd("pt_blocked", Cmd_Blocked, "pt_blocked: nav areas the engine treats as blocked");
     RegServerCmd("pt_stand", Cmd_Stand, "pt_stand <points file> <out file>: 0 no room, 1 crouching only, 2 standing");
     RegServerCmd("pt_put", Cmd_Put, "pt_put <team> <n> <x> <y> <z>: n living bots of the team stand there, the rest of the team is parked at its first position of the match");
+    RegServerCmd("pt_habits", Cmd_Habits, "pt_habits: how the bots have been moving since the last call");
     RegServerCmd("pt_give", Cmd_Give, "pt_give <userid> <weapon>");
 }
 int Human() { for (int i = 1; i <= MaxClients; i++) if (IsClientInGame(i) && !IsFakeClient(i)) return i; return 0; }
@@ -205,4 +206,25 @@ public Action Cmd_Put(int a)
         TeleportEntity(c, q, NULL_VECTOR, view_as<float>({0.0, 0.0, 0.0}));
     }
     PrintToServer("put %d", k); return Plugin_Handled;
+}
+
+/* Playing habits of the bots, from the inputs they really send. Out of a fight and in one are counted apart. */
+int g_hN[2], g_hStop[2], g_hWalk[2], g_hRun[2], g_hDuck[2], g_hJump[2], g_hFlip[2], g_hShotMove, g_hShot, g_hBtn[MAXPLAYERS + 1], g_hSide[MAXPLAYERS + 1]; float g_hTurn[2], g_hYaw[MAXPLAYERS + 1]; Handle g_hAtk;
+public void OnPlayerRunCmdPost(int c, int buttons, int impulse, const float vel[3], const float angles[3], int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
+{
+    if (!IsFakeClient(c) || !IsPlayerAlive(c)) return;
+    if (g_hAtk == null) { GameData gd = new GameData("perihelion.games"); StartPrepSDKCall(SDKCall_Player); PrepSDKCall_SetFromConf(gd, SDKConf_Signature, "CCSBot::IsAttacking"); PrepSDKCall_SetReturnInfo(SDKType_Bool, SDKPass_Plain); g_hAtk = EndPrepSDKCall(); delete gd; }
+    int k = SDKCall(g_hAtk, c) ? 1 : 0; float v[3]; GetEntPropVector(c, Prop_Data, "m_vecAbsVelocity", v); v[2] = 0.0; float sp = GetVectorLength(v);
+    g_hN[k]++; if (sp < 20.0) g_hStop[k]++; else if (sp < 145.0) g_hWalk[k]++; else g_hRun[k]++;
+    if (buttons & IN_DUCK) g_hDuck[k]++; if ((buttons & IN_JUMP) && !(g_hBtn[c] & IN_JUMP)) g_hJump[k]++;
+    if ((buttons & IN_ATTACK) && !(g_hBtn[c] & IN_ATTACK)) { g_hShot++; if (sp > 60.0) g_hShotMove++; }
+    float r[3]; GetAngleVectors(angles, NULL_VECTOR, r, NULL_VECTOR); float sd = GetVectorDotProduct(v, r); int side = sd > 60.0 ? 1 : sd < -60.0 ? -1 : 0;
+    if (side && g_hSide[c] && side != g_hSide[c]) g_hFlip[k]++; if (side) g_hSide[c] = side;
+    float dy = angles[1] - g_hYaw[c]; while (dy > 180.0) dy -= 360.0; while (dy < -180.0) dy += 360.0; g_hTurn[k] += FloatAbs(dy); g_hYaw[c] = angles[1]; g_hBtn[c] = buttons;
+}
+public Action Cmd_Habits(int a)
+{
+    for (int k = 0; k < 2; k++) if (g_hN[k]) { float n = float(g_hN[k]), secs = n * GetTickInterval(); PrintToServer("%s %.0f bot-s: stopped %.0f%% walking %.0f%% running %.0f%% crouched %.0f%% | per bot-minute: jumps %.1f, strafe changes %.1f, view turn %.0f deg/s", k ? "FIGHT" : "ROAM ", secs, 100.0 * g_hStop[k] / n, 100.0 * g_hWalk[k] / n, 100.0 * g_hRun[k] / n, 100.0 * g_hDuck[k] / n, g_hJump[k] / secs * 60.0, g_hFlip[k] / secs * 60.0, g_hTurn[k] / secs); }
+    PrintToServer("triggers %d, while moving %.0f%%", g_hShot, g_hShot ? 100.0 * g_hShotMove / g_hShot : 0.0);
+    for (int k = 0; k < 2; k++) { g_hN[k] = g_hStop[k] = g_hWalk[k] = g_hRun[k] = g_hDuck[k] = g_hJump[k] = g_hFlip[k] = 0; g_hTurn[k] = 0.0; } g_hShot = g_hShotMove = 0; return Plugin_Handled;
 }

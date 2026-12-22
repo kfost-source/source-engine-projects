@@ -15,11 +15,11 @@ def until(f, limit=20):
         if f(): return head()[1] - t0
         time.sleep(.05)
     return float('inf')
-c.cmd(f'bot_stop 0; ph_mode {mode}; ph_layout small; ph_bots 8; ph_dom_limit 200; ph_hp_limit 250; ph_hp_rotate {"14" if mode == "hp" else "60"}; ph_time 600'); t = time.time()
+c.cmd(f'sm_cvar bot_stop 0; ph_mode {mode}; ph_layout small; ph_bots 8; ph_dom_limit 200; ph_hp_limit 250; ph_hp_rotate {"14" if mode == "hp" else "60"}; ph_time 600'); t = time.time()
 while time.time() - t < 25 and '4 v 4 (8 alive)' not in c.cmd('ph_kc'): time.sleep(.3)
 c.cmd('ph_stats 0; ph_stats 1; ph_start'); t = time.time()
 while time.time() - t < 10 and head()[0] != 2: time.sleep(.02)
-c.cmd('bot_stop 1'); time.sleep(.2)
+c.cmd('sm_cvar bot_stop 1'); time.sleep(.2)
 put = lambda team, n, p: c.cmd(f'pt_put {team} {n} {p[0]} {p[1]} {p[2]}')
 if mode == 'dom':
     Z = {m[1]: num(m[2]) for m in re.finditer(r'"([ABC])" \{ "pos" "([^"]+)"', cfg)}
@@ -46,4 +46,4 @@ else:
     check('seconds between moves', (at[-1] - at[0]) / (len(at) - 1), 13.9, 14.1, ' s')
     i = act()[0]; put(3, 2, H[i][1]); time.sleep(.4); s0 = head(); time.sleep(4); s1 = head(); check('the other team scores too', (s1[4] - s0[4]) / (s1[1] - s0[1]), .7, 1.3)
     c.cmd(f'ph_hp_limit {head()[4] + 3}'); put(3, 2, H[act()[0]][1]); check('match ends at the score limit', until(lambda: head()[0] == 3, 12), 0, 8, ' s')
-c.cmd('bot_stop 0; ph_dom_limit 200; ph_hp_limit 250; ph_hp_rotate 60'); print('failures:', fails); sys.exit(fails > 0)
+c.cmd('sm_cvar bot_stop 0; ph_dom_limit 200; ph_hp_limit 250; ph_hp_rotate 60'); print('failures:', fails); sys.exit(fails > 0)

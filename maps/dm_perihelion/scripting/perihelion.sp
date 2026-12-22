@@ -20,7 +20,7 @@ char TEAM_NAME[][] = {"", "", "Lodge", "Diner"};
 ConVar cvRespawn, cvProtect, cvMode, cvLayout, cvLayoutAt, cvTime, cvInter;
 int g_State, g_Mode, g_Score[4], g_Winner, g_WaitN, g_Rescues, g_Matches;
 bool g_Large, g_Settings;
-float g_MatchEnd, g_StateAt, g_WaitAt, g_Next01, g_Next05, g_Next1;
+float g_MatchEnd, g_StateAt, g_WaitAt, g_Last01, g_Next01, g_Next05, g_Next1;
 float g_RespawnAt[MAXPLAYERS + 1], g_DiedAt[MAXPLAYERS + 1], g_ProtectUntil[MAXPLAYERS + 1];
 int g_PerfN; float g_PerfSum, g_PerfMax;
 int g_FrN, g_FrLate, g_FrBad; float g_FrLast, g_FrMax, g_FrSince;   // real time between server frames
@@ -132,7 +132,7 @@ void Match_Think(float now)                                           // 10 time
         }
         case ST_RESTART: if (now - g_StateAt > 4.0) { LogError("the engine did not restart the round, starting the match directly"); Match_Begin(); }
         case ST_LIVE: {
-            if (g_Mode == MODE_DOM) Dom_Think(0.1); else if (g_Mode == MODE_HP) Hp_Think();
+            if (g_Mode == MODE_DOM) Dom_Think(FloatMin(now - g_Last01, 0.25)); else if (g_Mode == MODE_HP) Hp_Think();
             if (g_State == ST_LIVE && now >= g_MatchEnd) Match_End();
         }
         case ST_END: if (now - g_StateAt > cvInter.FloatValue) { for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c)) SetEntityFlags(c, GetEntityFlags(c) & ~FL_ATCONTROLS); Vote_Finish(); }
@@ -170,7 +170,7 @@ public void OnMapStart()
     Killcam_MapStart(); Finale_MapStart(); Zones_MapStart(); Config_Load();
     PrecacheSound("buttons/button9.wav"); PrecacheSound("buttons/button10.wav");
     for (int i = 0; i <= MaxClients; i++) g_RespawnAt[i] = g_DiedAt[i] = g_ProtectUntil[i] = 0.0;
-    g_State = ST_WAIT; g_StateAt = g_WaitAt = 0.0; g_WaitN = 0; g_Large = false; g_Next01 = g_Next05 = g_Next1 = 0.0;
+    g_State = ST_WAIT; g_StateAt = g_WaitAt = 0.0; g_WaitN = 0; g_Large = false; g_Last01 = g_Next01 = g_Next05 = g_Next1 = 0.0;
 }
 public void OnMapEnd() { Killcam_StopAll(); }
 public void OnPluginEnd() { Killcam_StopAll(); Finale_Stop(); SetServerCvar("bot_stop", 0); }
@@ -276,7 +276,7 @@ public void OnGameFrame()
         else if (GetClientTeam(c) > 1 && g_State != ST_END && g_State != ST_RESTART && ReadyToSpawn(c)) Respawn(c);
     }
     Stats_Frame(); Finale_Frame();
-    if (now >= g_Next01) { g_Next01 = now + 0.0999; Match_Think(now); }
+    if (now >= g_Next01) { g_Next01 = now + 0.0999; Match_Think(now); g_Last01 = now; }     // real elapsed time: a step is 7 ticks, not exactly 0.1 s
     if (now >= g_Next05) { g_Next05 = now + 0.5; Hud_Think(); }
     if (now >= g_Next1) {
         g_Next1 = now + 1.0; Watchdog(now); if (g_State == ST_LIVE) Sides_Think(now); Bots_Think(); Stats_Second(); Editor_Second();

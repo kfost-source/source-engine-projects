@@ -4,7 +4,7 @@ Points come from the nav mesh, so only places a player can stand are tested. Nee
 import math, os, sys, collections
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, R + '/tools'); sys.path.insert(0, R + '/mapsrc'); sys.argv = sys.argv[:1] + sys.argv[1:]
 import rcon, navstat, generate as g
-D = R + '/../srv/css/cstrike/addons/sourcemod/data/'
+D = R + '/../../../srv/css/cstrike/addons/sourcemod/data/'
 A = list(navstat.load(R + '/mapsrc/dm_perihelion.nav').values())
 def grid(a, step=48):                                         # points inside a nav area
     nx, ny = max(1, round((a.x1 - a.x0) / step)), max(1, round((a.y1 - a.y0) / step)); z = a.c()[2]

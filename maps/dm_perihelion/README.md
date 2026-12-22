@@ -145,3 +145,5 @@ Saving writes `addons/sourcemod/configs/perihelion/<map>.cfg`. For this map `map
 | `docs/TESTING.md` | every test with its measured result |
 
 `mapsrc/dm_perihelion.vmf` opens in Hammer. It is written by `generate.py`, so the next build replaces changes made in it. `tools/env.sh` holds the paths to the game, the compile tools and Proton.
+
+Run the commands on this page from this folder, `maps/dm_perihelion`. The scripts keep the compile tools (`sdk/`), the test server (`srv/`) and the test client (`client/`) next to the Git repository, outside it. Set `WORK` to build and run the server and client from another place; the measuring scripts in `tools/*.py` always look next to the repository.

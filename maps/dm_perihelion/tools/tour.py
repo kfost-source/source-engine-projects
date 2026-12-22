@@ -3,7 +3,7 @@
 Needs sv_cheats 1 on the server. Viewpoints: eye position, yaw, pitch (down is positive)."""
 import os, subprocess, sys, time
 from PIL import Image, ImageDraw
-R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); S = R + '/../client/cstrike/screenshots/'
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); S = R + '/../../../client/cstrike/screenshots/'
 sys.path.insert(0, R + '/tools')
 import rcon
 V = {

@@ -2,7 +2,7 @@
 """filmstrip.py OUT SECONDS COUNT [WIDTH] : COUNT client screenshots spread over SECONDS, as one contact sheet."""
 import os, sys, time
 from PIL import Image, ImageDraw
-R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); S = R + '/../client/cstrike/screenshots/'; sys.path.insert(0, R + '/tools'); import rcon
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); S = R + '/../../../client/cstrike/screenshots/'; sys.path.insert(0, R + '/tools'); import rcon
 out, secs, n = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]); W = int(sys.argv[4]) if len(sys.argv) > 4 else 640
 c = rcon.wait(port=27025, limit=5); t0 = time.time(); T = []
 for i in range(n): f = f'{S}strip_{i}.jpg'; os.path.exists(f) and os.remove(f)

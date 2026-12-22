@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rcon import Rcon
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORK = os.path.dirname(os.path.dirname(HERE))
+WORK = os.path.abspath(HERE + '/../../../..')
 SH, OUT = os.path.join(WORK, 'client/cstrike/screenshots'), os.path.join(HERE, '../build/shots')
 os.makedirs(OUT, exist_ok=True)
 name, weapon, dist, delay, strafe = sys.argv[1:6]

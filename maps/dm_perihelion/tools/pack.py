@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pack.py MAP.vmf LIST.txt : bspzip file list of all authored content the map uses. Fails if a file is missing."""
 import glob, os, re, subprocess, sys
-R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.path.dirname(R)
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.environ.get('WORK') or os.path.abspath(R + '/../../..')
 win = lambda p: 'P:' + os.path.abspath(p)[len(W):].replace('/', '\\')
 used = {m.lower() for m in re.findall(r'"material" "([^"]+)"', open(sys.argv[1]).read())} | {'skybox/perihelion' + f for f in 'rt lf bk ft up dn'.split()}
 out, bad = [], []

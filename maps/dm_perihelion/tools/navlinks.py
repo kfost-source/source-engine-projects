@@ -4,7 +4,7 @@ navlinks.py file.nav [--all] [--fix]   --all: level links too.      needs tools/
 The generator joins areas at a corner it once walked over. After merging, the bot is sent to the middle of the shared edge, where a floor, wall or rail may be in the way."""
 import os, struct, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, R + '/tools'); import navstat, rcon
-f = [a for a in sys.argv[1:] if not a.startswith('--')][0]; A = navstat.load(f); D = R + '/../srv/css/cstrike/addons/sourcemod/data/'
+f = [a for a in sys.argv[1:] if not a.startswith('--')][0]; A = navstat.load(f); D = R + '/../../../srv/css/cstrike/addons/sourcemod/data/'
 s = rcon.wait(port=int(os.environ.get('PORT', 27015)), limit=20); L = []; T = []
 for a in A.values():
     for b, d, at in zip(a.con, a.dirs, a.at):

@@ -9,7 +9,7 @@ G = {'lane_plaza': 'plaza_e', 'lane_plaza_from_deck': 'plaza_n', 'lane_deck': 'd
      'lodge_down_lobby': 'lobby', 'lodge_down_laundry': 'laundry', 'lodge_down_guest_rooms': 'guest1', 'lodge_up_walkway': 'walkway', 'lodge_up_guest_room': 'room3', 'lodge_up_flat': 'flat',
      'diner_down_dining': 'dining', 'diner_down_kitchen': 'kitchen', 'diner_down_garage': 'garage', 'diner_up_lounge': 'lounge', 'diner_up_storeroom': 'store', 'diner_up_loft': 'loft',
      'ring_back_court': 'back_w', 'ring_truck_lot': 'truck', 'ring_maintenance_yard': 'yard_n', 'ring_wash': 'ring_s', 'monorail_inside': 'car_in', 'monorail_roof': 'car_top', 'overview': 'over_sw', 'plaza_from_catwalk': 'catwalk'}
-S = R + '/../client/cstrike/screenshots/'; O = R + '/docs/screenshots/'; os.makedirs(O, exist_ok=True)
+S = R + '/../../../client/cstrike/screenshots/'; O = R + '/docs/screenshots/'; os.makedirs(O, exist_ok=True)
 s = rcon.wait(port=int(os.environ.get('PORT', 27015)), limit=5); c = rcon.wait(port=int(os.environ.get('CPORT', 27025)), limit=5); want = sys.argv[1:] or list(G)
 if 'alive=1' not in s.cmd('pt_human'): sys.exit('the client is not alive on this server')
 s.cmd('sv_cheats 1; pt_panels'); time.sleep(1); c.cmd('cl_drawhud 0; r_drawviewmodel 0; hideconsole; gameui_hide')

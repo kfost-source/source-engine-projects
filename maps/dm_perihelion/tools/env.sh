@@ -1,8 +1,9 @@
 # Source this. Paths shared by every script, plus Proton wrappers for Valve's Windows compile tools.
 # Everything can be overridden from the environment.
+# REPO is this map's own folder, maps/dm_perihelion.
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export REPO
-export WORK="${WORK:-$(dirname "$REPO")}"                 # holds sdk/ and srv/ next to the repo
+export WORK="${WORK:-$(cd "$REPO/../../.." && pwd)}"      # the folder that holds this Git repository, with sdk/, srv/ and client/ beside it
 export STEAM_ROOT="${STEAM_ROOT:-$HOME/.steam/debian-installation}"
 export CSS_CLIENT="${CSS_CLIENT:-$STEAM_ROOT/steamapps/common/Counter-Strike Source}"
 export SDK_DEPOT="${SDK_DEPOT:-$STEAM_ROOT/steamrt64/steamapps/content/app_240/depot_232331}"

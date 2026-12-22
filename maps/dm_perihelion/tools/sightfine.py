@@ -3,7 +3,7 @@
 sightfine.py [garden|yard] [x0 y0 x1 y1]      the box limits the targets. Needs the phtest plugin on the running map."""
 import math, os, re, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, R + '/tools'); import navstat, rcon
-D = R + '/../srv/css/cstrike/addons/sourcemod/data/'; s = rcon.wait(port=int(os.environ.get('PORT', 27015)), limit=10)
+D = R + '/../../../srv/css/cstrike/addons/sourcemod/data/'; s = rcon.wait(port=int(os.environ.get('PORT', 27015)), limit=10)
 BOX = {'garden': (-1000, -120, -656, 544), 'yard': (656, -544, 1000, 120)}
 A = list(navstat.load(R + '/mapsrc/dm_perihelion.nav').values())
 def pts(ok, step=16):

@@ -4,7 +4,7 @@ Matches follow each other as they would for players. Every minute it logs tick t
 import csv, os, re, subprocess, sys, time
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0] = [R + '/tools']; import rcon
 name, mins, args = sys.argv[1], float(sys.argv[2]), sys.argv[3:]; port = int(os.environ.get('PORT', 27015)); bots = int(dict(a.split('=') for a in args).get('bots', 50))
-SRV = R + '/../srv/css'; pid = open(f'{SRV}/srcds_{port}.pid').read().strip(); out = f'{R}/build/soak'; os.makedirs(out, exist_ok=True)
+SRV = R + '/../../../srv/css'; pid = open(f'{SRV}/srcds_{port}.pid').read().strip(); out = f'{R}/build/soak'; os.makedirs(out, exist_ok=True)
 probe = R + '/build/tickprobe'
 if not os.path.exists(probe): subprocess.run(['gcc', '-O2', '-o', probe, R + '/tools/tickprobe.c'], check=True)
 if not any(a.startswith('bots=') for a in args): args += ['bots=50']

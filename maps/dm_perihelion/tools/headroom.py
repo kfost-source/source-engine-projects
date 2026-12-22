@@ -3,7 +3,7 @@
 import os, sys, collections
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, R + '/tools')
 import rcon, navstat
-D = R + '/../srv/css/cstrike/addons/sourcemod/data/'; P = []
+D = R + '/../../../srv/css/cstrike/addons/sourcemod/data/'; P = []
 for a in navstat.load(R + '/mapsrc/dm_perihelion.nav').values():
     x0, x1, y0, y1 = a.x0 + 12, a.x1 - 12, a.y0 + 12, a.y1 - 12; nx, ny = max(1, round((x1 - x0) / 24)), max(1, round((y1 - y0) / 24))
     for i in range(nx + 1):

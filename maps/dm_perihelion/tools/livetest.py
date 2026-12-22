@@ -8,7 +8,7 @@ import os, re, statistics, subprocess, sys, time
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, R + '/tools'); import rcon
 PORT = int(os.environ.get('PORT', 27015)); WHAT = sys.argv[1] if len(sys.argv) > 1 else 'edge'; MIN = float(sys.argv[2]) if len(sys.argv) > 2 else 6; ALONE = float(sys.argv[3]) if len(sys.argv) > 3 else 10
 IP = subprocess.run(['bash', '-c', f'. {R}/tools/env.sh; lan_ip'], capture_output=True, text=True).stdout.strip()
-STATS = R + f'/../srv/css/cstrike/addons/sourcemod/logs/ph_stats_{PORT}.csv'; CLOG = R + '/../client/cstrike/console.log'
+STATS = R + f'/../../../srv/css/cstrike/addons/sourcemod/logs/ph_stats_{PORT}.csv'; CLOG = R + '/../../../client/cstrike/console.log'
 s = rcon.wait(port=PORT, limit=10); cl = rcon.wait(port=int(os.environ.get('CPORT', 27025)), limit=10); bad = 0
 def check(n, ok, note=''):
     global bad; bad += not ok; print(('PASS  ' if ok else 'FAIL  ') + n + (f': {note}' if note != '' else ''), flush=True)

@@ -33,6 +33,8 @@ The .bsp contains all custom textures, the radar and the map description.
 
 ## Rebuild
 
+Run these from this folder, `maps/dm_dyeworks`.
+
     python3 dm_dyeworks.py --check   # generate the .vmf, check spawns and sightlines, draw build/layout.png
     ./compile.sh fast | final        # compile with Valve's tools through Proton (THREADS=n, default 4)
     tools/client.sh start +map dm_dyeworks     # private windowed test client, port 27065; `stop` when done

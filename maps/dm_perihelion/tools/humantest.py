@@ -4,7 +4,7 @@ Needs tools/server.sh and tools/client.sh running. Loadout menu and memory, kill
 import glob, os, re, statistics, subprocess, sys, time
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, R + '/tools'); import rcon
 PORT = int(os.environ.get('PORT', 27015)); N = int(sys.argv[1]) if len(sys.argv) > 1 else 100          # 0 skips the loadout, editor and timed respawns
-SM = R + '/../srv/css/cstrike/addons/sourcemod/'
+SM = R + '/../../../srv/css/cstrike/addons/sourcemod/'
 IP = subprocess.run(['bash', '-c', f'. {R}/tools/env.sh; lan_ip'], capture_output=True, text=True).stdout.strip()
 s = rcon.wait(port=PORT, limit=10); cl = rcon.wait(port=int(os.environ.get('CPORT', 27025)), limit=10); bad = 0
 def check(n, ok, note=''):

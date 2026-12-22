@@ -70,7 +70,7 @@ def rules(short=False):
 def crowd():
     match('mode=tdm', 'layout=large', 'bots=50', 'ph_stats=1'); check('client joins 50 bots', join()); s.cmd('ph_perf'); cl.cmd('fps_max 300; stats'); n = len(delays()); t0 = time.time(); F = []; Q = []; E = []; dead = 0; K0 = kc()['served']
     while time.time() - t0 < MIN * 60:
-        m = re.findall(r'[-\d.]+', cl.cmd('stats').splitlines()[-1]); h = human(); k = kc(); E.append(k['edicts'])
+        m = re.findall(r'[-\d.]+', (cl.cmd('stats').splitlines() or [''])[-1]); h = human(); k = kc(); E.append(k['edicts'])
         if len(m) >= 6: (Q if k['run'] else F).append(float(m[5]))
         dead += h.get('alive') == 0; time.sleep(.45)
     st = s.cmd('ph_perf'); k = kc(); d = delays()[n:]; t = s.cmd('ph_kc'); tm = re.search(r'teams (\d+) v (\d+)', t)

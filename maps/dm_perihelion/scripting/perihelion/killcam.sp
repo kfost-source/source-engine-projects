@@ -85,7 +85,7 @@ int g_EntViewer[2049];             // entity index -> the only client that may r
 Handle g_hSetNumOverlays;
 int g_offOverlay = -1, g_LayerStride;
 int oOrigin, oEye, oRot, oViewZ, oSeq, oCycle, oPose, oFov, oActive, oVm, oHealth, oWorldModel, oVmModel, oVmSeq, oVmParity;
-ConVar cvKcBotTest, cvKcGunX, cvKcGunZ, cvKcOn, cvKcLead, cvKcGhosts, cvKcPerView, cvKcTail;
+ConVar cvKcBotTest, cvKcGunX, cvKcGunZ, cvKcGunSize, cvKcOn, cvKcLead, cvKcGhosts, cvKcPerView, cvKcTail;
 Handle g_KcHud;
 
 void Killcam_Init()
@@ -97,6 +97,7 @@ void Killcam_Init()
     cvKcPerView = CreateConVar("ph_killcam_ghosts_per_view", "7", "Most ghost players in one killcam.", 0, true, 1.0, true, 16.0);
     cvKcBotTest = CreateConVar("ph_killcam_bot_test", "0", "Test only: also run killcams for bots in client slots up to this number.", FCVAR_DONTRECORD, true, 0.0, true, float(MAXPLAYERS));
     cvKcGunX = CreateConVar("ph_killcam_gun_x", "-13.0", "Forward offset of the first-person weapon in a killcam.");
+    cvKcGunSize = CreateConVar("ph_killcam_gun_size", "2.5", "The first-person weapon in a killcam is this much larger and further away. It looks the same, but the near edge of the view no longer cuts into it.", 0, true, 1.0, true, 6.0);
     cvKcGunZ = CreateConVar("ph_killcam_gun_z", "-1.0", "Vertical offset of the first-person weapon in a killcam.");
     g_KcHud = CreateHudSynchronizer();
 
@@ -671,7 +672,7 @@ static int MakeCameraGun(int cam)
     DispatchSpawn(g);
     SetVariantString("!activator"); AcceptEntityInput(g, "SetParent", cam, cam);
     float o[3];
-    o[0] = cvKcGunX.FloatValue; o[2] = cvKcGunZ.FloatValue;
+    float sz = cvKcGunSize.FloatValue; o[0] = cvKcGunX.FloatValue * sz; o[2] = cvKcGunZ.FloatValue * sz; SetEntPropFloat(g, Prop_Send, "m_flModelScale", sz);
     TeleportEntity(g, o, view_as<float>({0.0, 0.0, 0.0}), NULL_VECTOR);
     SetEntProp(g, Prop_Send, "m_bClientSideAnimation", 1);
     SetEntPropFloat(g, Prop_Send, "m_flPlaybackRate", 1.0);

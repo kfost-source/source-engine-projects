@@ -103,6 +103,7 @@ Saving writes `addons/sourcemod/configs/perihelion/<map>.cfg`. For this map `map
 | `ph_killcam_tail` | 0.8 | Most seconds a killcam holds the final view after the kill. A respawn always ends it. |
 | `ph_killcam_ghosts` | 28 | Most ghost players that may exist at once, over all killcams. |
 | `ph_killcam_ghosts_per_view` | 7 | Most ghost players in one killcam. |
+| `ph_killcam_gun_size` | 2.5 | The first-person weapon in a killcam is this much larger and further away. It looks the same, but the near edge of the view no longer cuts into it. |
 | `ph_killcam_gun_x` | -13.0 | Forward offset of the first-person weapon in a killcam. |
 | `ph_killcam_gun_z` | -1.0 | Vertical offset of the first-person weapon in a killcam. |
 | `ph_dom_limit` | 200 | Points to win Domination. |
@@ -125,6 +126,7 @@ Saving writes `addons/sourcemod/configs/perihelion/<map>.cfg`. For this map `map
 * **The outer lanes are 4 seconds apart**, not 2: the plaza lies between them. Everything else is within 2 seconds of the next lane.
 * **A few thin sightlines are longer than 1,500 units**, the longest about 2,100.
 * **The screen can hitch when a match changes**, because all 50 players are placed in one step (about 0.2 to 0.4 seconds on the test machine).
+* **In a killcam the gun is on the left.** The game mirrors its first-person guns itself, and a mirrored copy of the model is drawn inside out.
 * **Bots aim like Counter-Strike: Source bots.** Only their movement and decisions are changed.
 * **In the ordinary game, without the mod,** bots are the stock ones, and there is no killcam, mode choice or outer ring.
 * **When the last person leaves, the bots blink.** The game engine throws out all bots at that moment. They are back in about a tenth of a second and the match goes on.

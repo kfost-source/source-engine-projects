@@ -1,0 +1,15 @@
+"Games"
+{
+	"cstrike"
+	{
+		"Signatures"
+		{
+			// Gives a plain CBaseFlex animation overlay layers so killcam ghosts can replay a player's real layers.
+			"CBaseAnimatingOverlay::SetNumAnimOverlays"
+			{
+				"library"	"server"
+				"linux"		"@_ZN21CBaseAnimatingOverlay18SetNumAnimOverlaysEi"
+			}
+		}
+	}
+}

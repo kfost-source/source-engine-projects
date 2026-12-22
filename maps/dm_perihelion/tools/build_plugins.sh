@@ -4,7 +4,8 @@ set -eu
 . "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 SM="$SRCDS/cstrike/addons/sourcemod"; mkdir -p "$BUILD/plugins"
 [ $# -gt 0 ] || set -- "$REPO/scripting/perihelion.sp"
-for f in "$@"; do n="$(basename "$f" .sp)"
-  "$SM/scripting/spcomp64" "$f" -i"$SM/scripting/include" -i"$REPO/scripting/include" -o"$BUILD/plugins/$n.smx" -O2 -v0 | grep -vE '^$' || true
+cp "$REPO"/scripting/gamedata/*.txt "$SM/gamedata/"
+for f in "$@"; do rm -f "$BUILD/plugins/$(basename "$f" .sp).smx"; n="$(basename "$f" .sp)"
+  "$SM/scripting/spcomp64" "$f" -i"$SM/scripting/include" -i"$REPO/scripting/include" -o"$BUILD/plugins/$n.smx" -O2 -v0 | sed "s#$REPO/##" | grep -vE '^$|^-*\^$' || true
   [ -f "$BUILD/plugins/$n.smx" ] && cp "$BUILD/plugins/$n.smx" "$SM/plugins/" && echo "installed $n.smx"
 done

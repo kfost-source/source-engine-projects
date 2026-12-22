@@ -1,0 +1,105 @@
+/* Dev only: stages repeatable situations for automated tests. Never ship this with a live server. */
+#include <sourcemod>
+#include <sdktools>
+#include <sdkhooks>
+#include <cstrike>
+#pragma semicolon 1
+#pragma newdecls required
+public Plugin myinfo = { name = "phtest", author = "dm_perihelion", description = "dev test harness", version = "1", url = "" };
+
+int g_Aim[MAXPLAYERS + 1];             // forced target (userid), 0 = normal AI
+float g_FireAt[MAXPLAYERS + 1];
+bool g_Hold[MAXPLAYERS + 1];           // stand still
+int g_Strafe[MAXPLAYERS + 1];
+
+public void OnPluginStart()
+{
+    RegServerCmd("pt_stage", Cmd_Stage, "pt_stage <weapon> <dist> <delay> <strafe>: put a bot in front of the human and let it kill them");
+    RegServerCmd("pt_free", Cmd_Free, "return all bots to normal");
+    RegServerCmd("pt_human", Cmd_Human, "print state of the human client");
+    RegServerCmd("pt_panels", Cmd_Panels, "close all client menus");
+    RegServerCmd("pt_give", Cmd_Give, "pt_give <userid> <weapon>");
+}
+int Human() { for (int i = 1; i <= MaxClients; i++) if (IsClientInGame(i) && !IsFakeClient(i)) return i; return 0; }
+void Equip(int c, const char[] w)
+{
+    for (int s = 0; s < 5; s++) { int e; while ((e = GetPlayerWeaponSlot(c, s)) != -1) { RemovePlayerItem(c, e); RemoveEntity(e); } }
+    if (!StrEqual(w, "weapon_knife")) GivePlayerItem(c, "weapon_knife");
+    int e = GivePlayerItem(c, w);
+    if (e > 0) SetEntPropEnt(c, Prop_Send, "m_hActiveWeapon", e);
+}
+public Action Cmd_Stage(int a)
+{
+    char w[32], x[16];
+    GetCmdArg(1, w, sizeof(w));
+    GetCmdArg(2, x, sizeof(x)); float dist = StringToFloat(x);
+    GetCmdArg(3, x, sizeof(x)); float delay = StringToFloat(x);
+    GetCmdArg(4, x, sizeof(x)); int strafe = StringToInt(x);
+    int h = Human(), b = 0;
+    if (!h || !IsPlayerAlive(h)) { PrintToServer("no living human"); return Plugin_Handled; }
+    for (int i = 1; i <= MaxClients; i++) if (IsClientInGame(i) && IsFakeClient(i) && IsPlayerAlive(i) && GetClientTeam(i) > 1 && GetClientTeam(i) != GetClientTeam(h) && !g_Aim[i]) { b = i; break; }
+    if (!b) { PrintToServer("no enemy bot"); return Plugin_Handled; }
+    // look for open floor around the human
+    float o[3], p[3], m[3] = {-16.0, -16.0, 0.0}, M[3] = {16.0, 16.0, 72.0}, best[3], bestd;
+    GetClientAbsOrigin(h, o);
+    for (int k = 0; k < 24; k++) {
+        float an[3], f[3], from[3]; an[1] = k * 15.0;
+        GetAngleVectors(an, f, NULL_VECTOR, NULL_VECTOR);
+        from = o; from[2] += 8.0;
+        for (int j = 0; j < 3; j++) p[j] = from[j] + f[j] * dist;
+        TR_TraceHullFilter(from, p, m, M, MASK_PLAYERSOLID, NoPlayers);
+        float e[3]; TR_GetEndPosition(e);
+        float d = GetVectorDistance(from, e);
+        if (d > bestd) { bestd = d; best = e; }
+    }
+    float ang[3], dir[3]; SubtractVectors(o, best, dir); GetVectorAngles(dir, ang); ang[0] = 0.0;
+    Equip(b, w);
+    TeleportEntity(b, best, ang, NULL_VECTOR);
+    ang[1] += 180.0; TeleportEntity(h, NULL_VECTOR, ang, NULL_VECTOR);
+    SetEntityHealth(h, 100);
+    g_Aim[b] = GetClientUserId(h); g_FireAt[b] = GetGameTime() + delay; g_Strafe[b] = strafe; g_Hold[b] = !strafe;
+    PrintToServer("stage: bot %N (%d) weapon %s at %.0f units", b, GetClientUserId(b), w, bestd);
+    return Plugin_Handled;
+}
+public bool NoPlayers(int e, int m) { return e > MaxClients || e == 0; }
+public Action Cmd_Free(int a) { for (int i = 0; i <= MaxClients; i++) { g_Aim[i] = 0; g_Hold[i] = false; } return Plugin_Handled; }
+public Action Cmd_Give(int a)
+{
+    char x[32]; GetCmdArg(1, x, sizeof(x)); int c = GetClientOfUserId(StringToInt(x)); GetCmdArg(2, x, sizeof(x));
+    if (c && IsPlayerAlive(c)) Equip(c, x);
+    return Plugin_Handled;
+}
+public Action Cmd_Panels(int a)
+{
+    int h = Human(); if (!h) return Plugin_Handled;
+    char p[][] = {"info", "team", "class_ct", "class_ter", "specgui", "specmenu"};
+    for (int i = 0; i < sizeof(p); i++) ShowVGUIPanel(h, p[i], _, false);
+    return Plugin_Handled;
+}
+public Action Cmd_Human(int a)
+{
+    int h = Human();
+    if (!h) { PrintToServer("none"); return Plugin_Handled; }
+    float o[3]; GetClientAbsOrigin(h, o);
+    PrintToServer("alive=%d team=%d hp=%d pos=%.0f %.0f %.0f obs=%d view=%d time=%.2f", IsPlayerAlive(h), GetClientTeam(h), GetClientHealth(h), o[0], o[1], o[2], GetEntProp(h, Prop_Send, "m_iObserverMode"), GetEntPropEnt(h, Prop_Data, "m_hViewEntity"), GetGameTime());
+    return Plugin_Handled;
+}
+public Action OnPlayerRunCmd(int c, int &buttons, int &impulse, float vel[3], float ang[3], int &weapon, int &sub, int &cmd, int &tick, int &seed, int mouse[2])
+{
+    if (!g_Aim[c] || !IsPlayerAlive(c)) return Plugin_Continue;
+    int t = GetClientOfUserId(g_Aim[c]);
+    if (!t || !IsPlayerAlive(t)) { g_Aim[c] = 0; return Plugin_Continue; }
+    float e[3], q[3], d[3]; GetClientEyePosition(c, e); GetClientEyePosition(t, q); q[2] -= 6.0;
+    SubtractVectors(q, e, d); float dist = GetVectorLength(d); GetVectorAngles(d, d);
+    float left = g_FireAt[c] - GetGameTime();
+    if (left > 0.4) d[1] += 18.0 * Sine(GetGameTime() * 2.0);          // look around first so the clip has motion
+    ang = d; TeleportEntity(c, NULL_VECTOR, d, NULL_VECTOR);
+    buttons = 0; vel[0] = vel[1] = 0.0;
+    if (g_Strafe[c]) vel[1] = Sine(GetGameTime() * 3.0) > 0.0 ? 250.0 : -250.0;
+    char w[32]; GetClientWeapon(c, w, sizeof(w));
+    if (left <= 0.0) {
+        if (StrEqual(w, "weapon_knife") && dist > 55.0) vel[0] = 250.0;
+        if (RoundToFloor(GetGameTime() * 20.0) % 2 == 0) buttons |= IN_ATTACK;
+    }
+    return Plugin_Changed;
+}

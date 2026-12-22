@@ -444,11 +444,12 @@ def spawn_config(path):
             for s in L:
                 z = s[3] if len(s) > 3 else 0
                 n += 1
-                f.write(f'\t\t"{n}" {{ "pos" "{s[0]} {s[1]} {z + 2}" "yaw" "{s[2]}" "area" "{tag}" }}\n')
-        for tag, L in (('start_t', START_T), ('start_ct', START_CT)):
+                side = 0 if tag == 'core' or abs(s[0]) < 1040 else 2 if s[0] < 0 else 3       # ring points a team may start from
+                f.write(f'\t\t"{n}" {{ "pos" "{s[0]} {s[1]} {z + 2}" "yaw" "{s[2]}" "area" "{tag}" "team" "{side}" }}\n')
+        for tag, L in ((2, START_T), (3, START_CT)):
             for x, y, a in L:
                 n += 1
-                f.write(f'\t\t"{n}" {{ "pos" "{x} {y} 2" "yaw" "{a}" "area" "{tag}" }}\n')
+                f.write(f'\t\t"{n}" {{ "pos" "{x} {y} 2" "yaw" "{a}" "area" "start" "team" "{tag}" }}\n')
         f.write('\t}\n\t"domination"\n\t{\n')
         for k, x, y, z, r in DOM: f.write(f'\t\t"{k}" {{ "pos" "{x} {y} {z}" "radius" "{r}" "height" "110" }}\n')
         f.write('\t}\n\t"hardpoint"\n\t{\n')

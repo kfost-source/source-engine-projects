@@ -10,6 +10,22 @@
 				"library"	"server"
 				"linux"		"@_ZN21CBaseAnimatingOverlay18SetNumAnimOverlaysEi"
 			}
+			// Lets objective modes send bots to a zone, and gets idle bots moving again.
+			"CCSBot::MoveTo"
+			{
+				"library"	"server"
+				"linux"		"@_ZN6CCSBot6MoveToERK6Vector9RouteType"
+			}
+			"CCSBot::Hunt"
+			{
+				"library"	"server"
+				"linux"		"@_ZN6CCSBot4HuntEv"
+			}
+			"CCSBot::IsAttacking"
+			{
+				"library"	"server"
+				"linux"		"@_ZNK6CCSBot11IsAttackingEv"
+			}
 		}
 	}
 }

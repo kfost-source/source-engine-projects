@@ -1,0 +1,471 @@
+#!/usr/bin/env python3
+"""dm_perihelion generator:  generate.py OUT.vmf [--grey]
+
+Axes: +x east, +y north. The core is 2000 x 1500 around the origin, the ring 3400 x 2600.
+Lodge NW, diner/garage SE, pool deck NE (raised), service alley SW, sunken plaza between them.
+All dimensions live in this file; change one, rebuild, and everything that touches it follows.
+"""
+import math, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
+from vmf import *
+
+GREY = '--grey' in sys.argv
+
+# ------------------------------------------------------------------ levels
+BASE = -160            # underside of the ground
+PLAZA, DECK = -64, 48
+FF = 136               # floor to floor
+SLAB = 12
+CEIL = FF - SLAB       # ground floor ceiling
+UCEIL = FF + 120       # upper floor ceiling
+ROOF = UCEIL + 16
+SKY = 1024
+DOOR = 108             # door head height
+CX, CY = 1000, 750     # core half size
+RX, RY = 1700, 1300    # ring half size
+WALLH = 208            # core boundary wall
+
+# ----------------------------------------------------------------- palette
+D = 'dev/'
+P = dict(
+    ground=Tex(D + 'dev_measuregeneric01', 0.25, 32), plaza=Tex(D + 'dev_measuregeneric01b', 0.25, 16),
+    deck=Tex(D + 'dev_measuregeneric01', 0.25, 16), side=Tex(D + 'dev_measurewall01a'),
+    lodge=Tex(D + 'dev_measurewall01c'), lodge_in=Tex(D + 'dev_measurewall01a'), lodge_floor=Tex(D + 'dev_measuregeneric01b'),
+    diner=Tex(D + 'dev_measurewall01d'), diner_in=Tex(D + 'dev_measurewall01b'), diner_floor=Tex(D + 'dev_measuregeneric01'),
+    garage=Tex(D + 'dev_measurewall01d'), roof=Tex(D + 'dev_measuregeneric01'), core_wall=Tex(D + 'dev_measurewall01b'),
+    block=Tex(D + 'dev_measurewall01a'), cover=Tex(D + 'dev_measurecrate01'), step=Tex(D + 'dev_measuregeneric01b'),
+    car=Tex(D + 'dev_measurewall01c', align='face'), pylon=Tex(D + 'dev_measurewall01a', align='face'),
+    gate=Tex(D + 'dev_measuregeneric01b'), cliff=Tex(D + 'dev_measurewall01b', 0.5, 64), pool=Tex(D + 'dev_measurewall01c'),
+)
+
+M = Map(skyname='sky_day01_05', maxpropscreenwidth='-1', detailvbsp='detail.vbsp', detailmaterial='detail/detailsprites')
+
+
+# ----------------------------------------------------------------- helpers
+class Ground:
+    """Paint rectangles of floor height; later ones win. Builds one sealed set of columns."""
+    def __init__(self): self.r = []
+    def rect(self, x0, y0, x1, y1, z, mat): self.r.append((min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1), z, mat))
+    def at(self, x, y):
+        for r in reversed(self.r):
+            if r[0] <= x <= r[2] and r[1] <= y <= r[3]: return r[4]
+        return None
+    def build(self, side):
+        xs = sorted({v for r in self.r for v in (r[0], r[2])}); ys = sorted({v for r in self.r for v in (r[1], r[3])})
+        g = {}
+        for i in range(len(xs) - 1):
+            for j in range(len(ys) - 1):
+                mx, my = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
+                for r in reversed(self.r):
+                    if r[0] < mx < r[2] and r[1] < my < r[3]: g[i, j] = (r[4], r[5]); break
+        out, done = [], set()
+        for (i, j), k in sorted(g.items()):
+            if (i, j) in done: continue
+            a = i
+            while g.get((a + 1, j)) == k and (a + 1, j) not in done: a += 1
+            b = j
+            while all(g.get((q, b + 1)) == k and (q, b + 1) not in done for q in range(i, a + 1)): b += 1
+            done |= {(p, q) for p in range(i, a + 1) for q in range(j, b + 1)}
+            out.append(box(xs[i], ys[j], BASE, xs[a + 1], ys[b + 1], k[0], mats(side, top=P[k[1]], bottom=NODRAW)))
+        return out
+
+
+def stairs(x0, y0, x1, y1, zlo, zhi, d, mat, rise=8, solid=True):
+    """Steps rising towards d; the last tread is level with zhi. A clip wedge smooths movement and nav."""
+    n = max(1, round((zhi - zlo) / rise)); h = (zhi - zlo) / n
+    ax = 0 if d in 'ew' else 1
+    a, b = (x0, x1) if ax == 0 else (y0, y1)
+    if d in 'ws': a, b = b, a
+    s = (b - a) / n
+    out = []
+    for i in range(n):
+        lo, hi = a + s * i, a + s * (i + 1)
+        zb = zlo if solid else max(zlo, zlo + h * i - 12)
+        out.append(box(lo, y0, zb, hi, y1, zlo + h * (i + 1), mat) if ax == 0 else box(x0, lo, zb, x1, hi, zlo + h * (i + 1), mat))
+    M.detail(out)
+    c0, c1 = sorted((a - s, b - s))
+    M.add(ramp(*((c0, y0, c1, y1) if ax == 0 else (x0, c0, x1, c1)), zlo, zlo, zhi, d, CLIP))
+
+
+def ring_wall(cx, cy, r0, r1, z0, z1, mat, n, holes):
+    out = []
+    for i in range(n):
+        spans = [(z0, z1)]
+        for lo, hi in holes.get(i, ()):
+            spans = [q for s in spans for q in ((s[0], min(s[1], lo)), (max(s[0], hi), s[1])) if q[1] - q[0] > 0.5]
+        t0, t1 = (math.radians(360.0 * k / n) for k in (i, i + 1))
+        q = [(cx + r * math.cos(t), cy + r * math.sin(t)) for r, t in ((r0, t0), (r1, t0), (r1, t1), (r0, t1))]
+        out += [prism(q, lo, hi, mat) for lo, hi in spans]
+    return out
+
+
+def beam(p0, p1, w, h, mat):
+    """Square beam between two points: w wide, h deep, top face runs through p0-p1."""
+    d = norm(sub(p1, p0)); u = norm(cross((0, 0, 1), d)); v = cross(d, u)
+    q = [add(mul(u, a), mul(v, b)) for a, b in ((-w / 2, -h), (w / 2, -h), (w / 2, 0), (-w / 2, 0))]
+    A, B = [add(p0, k) for k in q], [add(p1, k) for k in q]
+    return Solid([A, B[::-1]] + [[A[i], A[(i + 1) % 4], B[(i + 1) % 4], B[i]] for i in range(4)], mat)
+
+
+def rail(x0, y0, x1, y1, z, h=38, mat=None):
+    M.detail(box(x0, y0, z, x1, y1, z + h, mat or P['side']))
+
+
+def cover(x, y, z, lx, ly, h, yaw=0, mat=None):
+    s = [box(x - lx / 2, y - ly / 2, z, x + lx / 2, y + ly / 2, z + h, mat or P['cover'])]
+    M.detail(rotate(s, (x, y, z), yaw)[0] if yaw else s)
+
+
+def lamp(x, y, z, color='255 214 160', power=220, fifty=140, zero=420):
+    M.ent('light', (x, y, z), _light=f'{color} {power}', _fifty_percent_distance=fifty, _zero_percent_distance=zero)
+
+
+# ------------------------------------------------------------------ ground
+G = Ground()
+G.rect(-RX, -RY, RX, RY, 0, 'ground')
+G.rect(-CX, -CY, CX, CY, 0, 'ground')
+# sunken plaza: centre plus two offset arms
+G.rect(-160, -400, 160, 400, PLAZA, 'plaza')
+G.rect(-640, -400, -160, -184, PLAZA, 'plaza')
+G.rect(160, 184, 640, 400, PLAZA, 'plaza')
+# pool deck
+G.rect(-250, 560, -160, CY, DECK, 'deck')
+G.rect(-160, 400, 640, CY, DECK, 'deck')
+G.rect(640, 430, CX, CY, DECK, 'deck')
+G.rect(0, 400, 128, 540, PLAZA, 'plaza')                 # stair cut between plaza and deck
+POOL = (260, 480, 660, 650)
+G.rect(260, 480, 460, 650, 0, 'pool')                    # shallow end
+G.rect(460, 480, 660, 650, PLAZA, 'pool')                # deep end
+G.rect(520, 400, 620, 480, PLAZA, 'pool')                # breach to the plaza arm
+# desert wash
+G.rect(-1500, -1220, 1100, -960, -48, 'ground')
+
+
+def plaza_steps():
+    st = P['step']
+    stairs(-160, 40, -80, 168, PLAZA, 0, 'w', st)        # lodge courtyard
+    stairs(80, -168, 160, -40, PLAZA, 0, 'e', st)        # garage forecourt
+    stairs(-400, -264, -280, -184, PLAZA, 0, 'n', st)    # lodge front
+    stairs(280, 184, 400, 264, PLAZA, 0, 's', st)        # diner front
+    stairs(-640, -380, -560, -220, PLAZA, 0, 'w', st)    # west apron
+    stairs(560, 220, 640, 380, PLAZA, 0, 'e', st)        # east apron
+    stairs(-280, -400, -160, -320, PLAZA, 0, 's', st)    # alley corner
+    stairs(-520, -400, -400, -320, PLAZA, 0, 's', st)    # alley mid gap
+    stairs(0, 400, 128, 540, PLAZA, DECK, 'n', st)       # pool deck
+    stairs(260, 520, 320, 610, 0, DECK, 'w', st)         # shallow end of the pool
+    M.add(ramp(460, 480, 540, 650, PLAZA, PLAZA, 0, 'w', P['pool']))
+    M.add(ramp(-400, 560, -250, CY, 0, 0, DECK, 'e', P['deck']))
+    M.add(ramp(760, 330, 900, 430, 0, 0, DECK, 'n', P['deck']))
+    # ring side
+    M.add(ramp(740, 782, 932, 900, 0, 0, DECK, 's', P['ground']))
+    for x0, x1 in ((-1300, -1000), (-300, 0), (500, 800)):
+        M.add(ramp(x0, -1060, x1, -960, -48, -48, 0, 'n', P['ground']))
+    M.add(ramp(-1500, -1220, -1350, -1080, -48, -48, 0, 'w', P['ground']))
+    M.add(ramp(950, -1220, 1100, -960, -48, -48, 0, 'e', P['ground']))
+
+
+# ------------------------------------------------------------------- lodge
+def lodge():
+    w, wi, fl = P['lodge'], P['lodge_in'], P['lodge_floor']
+    ext = lambda **k: mats(wi, **k)
+    X0, X1, Y0, Y1 = -640, -400, -120, 560       # west wing
+    NX, NY = -160, 340                           # east end and south face of the north wing
+    # west wing shell, both storeys in one wall so holes line up
+    M.add(wall('y', X0, X0 + 16, Y0, Y1, 0, UCEIL, ext(w=w), [(164, 228, 0, DOOR)]))
+    M.add(wall('x', Y0, Y0 + 16, X0 + 16, X1 - 16, 0, UCEIL, ext(s=w),
+               [(-560, -464, 0, DOOR), (-560, -480, FF, FF + DOOR)]))
+    M.add(wall('x', Y1 - 16, Y1, X0 + 16, NX - 16, 0, UCEIL, ext(n=w),
+               [(-560, -480, 36, 104), (-560, -480, FF + 32, FF + 104), (-320, -240, 60, 112), (-320, -240, FF + 32, FF + 104)]))
+    M.add(wall('y', X1 - 16, X1, Y0, Y1 - 16, 0, UCEIL, ext(e=w),
+               [(-40, 40, 0, DOOR), (170, 234, 0, DOOR), (274, 338, 0, DOOR), (400, 500, 0, 100),
+                (24, 88, FF, FF + DOOR), (166, 230, FF, FF + DOOR), (274, 338, FF, FF + DOOR), (420, 500, FF, FF + 96)]))
+    # north wing shell
+    M.add(wall('x', NY, NY + 16, X1, NX, 0, UCEIL, ext(s=w),
+               [(-300, -236, 0, DOOR), (-300, -236, FF, FF + DOOR), (-220, -184, 40, 104), (-370, -326, FF + 36, FF + 100)]))
+    M.add(wall('y', NX - 16, NX, NY + 16, Y1, 0, UCEIL, ext(e=w), [(462, 526, DECK, DECK + 72)]))
+    # partitions
+    for z, hs in ((0, ((-500, -436, 0, DOOR),)), (FF, ())):
+        M.add(wall('x', 120, 128, X0 + 16, X1 - 16, z, z + (CEIL if z == 0 else 120), wi, hs))
+    M.add(wall('x', 264, 272, X0 + 16, X1 - 16, 0, CEIL, wi))
+    M.add(wall('x', 264, 272, X0 + 16, X1 - 16, FF, UCEIL, wi, [(-600, -520, FF, FF + 92)]))
+    # slabs. The lobby stair needs an opening above its upper half
+    fm = mats(P['side'], top=fl, bottom=wi)
+    M.add(slab(X0 + 16, Y0 + 16, X1 - 16, Y1 - 16, CEIL, FF, fm, [(X0 + 16, -54, -552, 56)]))
+    M.add(slab(X1, NY + 16, NX - 16, Y1 - 16, CEIL, FF, fm))
+    rm = mats(w, top=P['roof'], bottom=wi)
+    M.add(box(X0, Y0, UCEIL, X1 + 80, Y1, ROOF, rm), box(X1 + 80, NY - 80, UCEIL, NX, Y1, ROOF, rm))
+    stairs(X0 + 16, -54, -552, 116, 0, FF, 's', P['step'])
+    rail(-552, -40, -548, 56, FF)
+    rail(X0 + 16, 56, -548, 60, FF)
+    # step under the raised-deck door of guest room 2
+    stairs(-236, 462, -176, 526, 0, DECK, 'e', P['step'])
+    # exterior walkway with parapets; gaps at the ice machine climb and the stair landing
+    M.add(slab(X1, -60, X1 + 80, NY, CEIL, FF, fm), box(X1 + 80, NY - 80, CEIL, NX + 64, NY, FF, fm))
+    rail(X1 + 76, -60, X1 + 80, 60, FF); rail(X1 + 76, 132, X1 + 80, NY - 80, FF)
+    rail(X1, -60, X1 + 76, -56, FF); rail(X1 + 80, NY - 80, NX + 64, NY - 76, FF); rail(NX + 60, NY - 76, NX + 64, NY, FF)
+    for x, y in ((-324, -56), (-324, 160), (-324, 264), (-168, 264), (-100, 264)):
+        M.detail(box(x - 4, y - 4, 0 if x < -160 else PLAZA, x + 4, y + 4, CEIL, P['side']))
+    stairs(NX, NY, NX + 64, 450, DECK, FF, 's', P['step'])
+    M.add(box(NX, NY, PLAZA, NX + 64, 400, DECK, P['side']))
+    rail(NX + 60, NY, NX + 64, 400, FF - 30, 68)
+    # manager's balcony: the upper power position. Its west screen hides the spawn garden
+    M.add(box(-608, -184, CEIL, -440, Y0, FF, fm))
+    M.add(box(-608, -184, FF, -600, Y0, UCEIL, w))
+    rail(-600, -184, -440, -178, FF, 40); rail(-446, -178, -440, -150, FF, 40)
+    for x in (-600, -448): M.detail(box(x - 4, -180, 0, x + 4, -172, CEIL, P['side']))
+    # ice machine alcove climb: 56, 104, walkway 136
+    cover(-300, 80, 0, 40, 56, 52); cover(-300, 118, 0, 40, 28, 98)
+    # curved reception desk
+    M.detail(ring(-430, -78, 60, 76, 0, 40, P['cover'], 6, 90, 180))
+    # furniture stand-ins
+    cover(-600, 520, 0, 36, 40, 24); cover(-440, 300 + 230, 0, 40, 28, 40); cover(-350, 530, 0, 90, 28, 24)
+    cover(-590, 246, 0, 56, 32, 40); cover(-520, 140, 0, 60, 22, 36)
+    cover(-470, -20, FF, 60, 28, 36); cover(-596, 230, FF, 40, 60, 24); cover(-600, 500, FF, 40, 80, 24); cover(-200, 520, FF, 44, 40, 24)
+    M.add(box(X0, Y0, ROOF, X1 + 80, Y1, SKY, CLIP), box(X1 + 80, NY - 80, ROOF, NX, Y1, SKY, CLIP))
+    for x, y in ((-520, 0), (-520, 196), (-520, 410), (-280, 450)):
+        lamp(x, y, CEIL - 12); lamp(x, y, UCEIL - 14)
+
+
+# ------------------------------------------------------------ diner, garage
+DC, DR = (490, -30), 176
+
+
+def diner():
+    w, wi, fl = P['diner'], P['diner_in'], P['diner_floor']
+    cx, cy = DC
+    fm = mats(P['side'], top=fl, bottom=wi)
+    door = (0, DOOR); udoor = (FF, FF + DOOR); win = (36, 100); uwin = (FF + 36, FF + 104)
+    g = {11: [door], 12: [door], 5: [door], 6: [door], 17: [door], 18: [door], 19: [(40, 96)]}
+    for s in (3, 4, 7, 8, 9, 10, 13, 14, 15): g[s] = [win]
+    u = {15: [udoor], 16: [udoor], 19: [udoor], 20: [udoor], 8: [(FF + 20, FF + 108)], 9: [(FF + 20, FF + 108)]}
+    for s in (6, 7, 10, 11, 12, 13): u[s] = [uwin]
+    hs = {k: g.get(k, []) + u.get(k, []) for k in range(24)}
+    M.add(ring_wall(cx, cy, DR - 12, DR, 0, UCEIL, w, 24, hs))
+    M.add(cylinder(cx, cy, DR - 11, CEIL, FF, fm, 24, 0))
+    M.add(cylinder(cx, cy, DR + 8, UCEIL, ROOF, mats(w, top=P['roof'], bottom=wi), 24, 0))
+    # kitchen (storeroom above)
+    gw = P['garage']
+    KX0, KX1, KY0, KY1 = 440, 640, -576, -336
+    M.add(wall('y', KX1 - 16, KX1, KY0, -128, 0, UCEIL, mats(wi, e=w), [(-272, -208, 0, DOOR)]))
+    M.add(wall('y', KX0, KX0 + 16, KY0, -198, 0, UCEIL, mats(wi, w=w),
+               [(-316, -252, 0, DOOR), (-440, -376, 0, DOOR), (-544, -480, FF, FF + DOOR)]))
+    M.add(wall('x', KY0, KY0 + 16, KX0 + 16, KX1 - 16, 0, UCEIL, mats(wi, s=w), [(-0, -0, 0, 0)]))
+    M.add(slab(KX0 + 16, KY0 + 16, KX1 - 16, -186, CEIL, FF, fm, [(560, -456, KX1 - 16, -346)]))
+    M.add(box(570, -186, CEIL, KX1 - 16, -160, FF, fm))
+    M.add(box(KX0, KY0, UCEIL, KX1, -190, ROOF, mats(w, top=P['roof'], bottom=wi)))
+    M.add(box(570, -190, UCEIL, KX1, -128, ROOF, mats(w, top=P['roof'], bottom=wi)))
+    stairs(560, -456, KX1 - 16, -286, 0, FF, 's', P['step'])
+    rail(556, -440, 560, -346, FF); rail(556, -346, KX1 - 16, -342, FF)
+    # garage: full height, loft along the south and east walls
+    GX0, GX1 = 160, 440
+    M.add(wall('y', GX0, GX0 + 16, KY0, KY1, 0, UCEIL, mats(gw), [(-500, -420, FF + 30, FF + 96)]))
+    M.add(wall('x', KY1 - 16, KY1, GX0 + 16, GX1, 0, UCEIL, mats(gw),
+               [(186, 292, 0, 116), (316, 422, 0, 116), (366, 430, FF, FF + DOOR)]))
+    M.add(wall('x', KY0, KY0 + 16, GX0 + 16, GX1, 0, UCEIL, mats(gw), [(190, 290, 0, 104), (366, 430, 0, DOOR)]))
+    M.add(box(GX0, KY0, UCEIL, GX1, KY1, ROOF, mats(gw, top=P['roof'])))
+    M.add(box(GX0 + 16, KY0 + 16, CEIL, GX1, -480, FF, fm), box(360, -480, CEIL, GX1, KY1 - 16, FF, fm))
+    rail(GX0 + 16, -484, 300, -480, FF); rail(360, -384, 364, KY1 - 16, FF)
+    # catwalk from the loft to the lounge
+    M.add(box(366, KY1, CEIL, KX0, -176, FF, fm)); rail(366, KY1, 370, -200, FF)
+    # breakable shutter to the alley and the two-stage lift
+    M.ent('func_breakable', solids=[box(190, KY0 + 4, 0, 290, KY0 + 12, 104, P['gate'])], targetname='ph_shutter', health='60', material='2', spawnflags='0')
+    lift = M.ent('func_door', solids=[box(302, -478, 1, 358, -400, 8, P['step'])], targetname='ph_lift', movedir='-90 0 0', speed='70', wait='4', lip='-121',
+                 spawnflags=str(1024 + 256), dmg='0', noise1='')
+    # climbing crates by the lounge drop
+    M.detail(ring(cx, cy, 80, 96, 0, 40, P['cover'], 8, 150, 270))
+    cover(210, -455, 0, 48, 90, 48); cover(400, -470, 0, 40, 30, 40); cover(500, -420, 0, 40, 90, 38); cover(480, -540, FF, 40, 24, 48)
+    cover(500, -300, FF, 60, 36, 48); cover(cx, cy, FF, 70, 70, 30, 45)
+    M.add(cylinder(cx, cy, DR + 8, ROOF, SKY, CLIP, 24, 0), box(GX0, KY0, ROOF, KX1, KY1, SKY, CLIP), box(KX0, KY1, ROOF, KX1, -128, SKY, CLIP))
+    for x, y in ((540, -230), (500, -470), (cx, cy)): lamp(x, y, CEIL - 12, '220 236 255'); lamp(x, y, UCEIL - 14, '255 190 170')
+    lamp(240, -440, UCEIL - 20, '220 236 255'); lamp(300, -520, CEIL - 10, '220 236 255', 150)
+
+
+# -------------------------------------------------------- monorail and plaza
+CAR_POS, CAR_ANG = (0, 0, -44), (3.0, 125.0, -4.0)       # pitch, yaw, roll
+
+
+def car_solids():
+    m = P['car']
+    L, W = 250, 56
+    out = [box(-L, -W, 0, L, W, 8, m), box(-L, -W, 104, L, W, 112, m)]
+    wins = [(a, a + 72, 48, 90) for a in (-222, -132, 60, 150)]
+    for s in (-1, 1):
+        out += wall('x', s * W, s * (W - 6), -L, L, 8, 104, m, [(-44, 44, 8, 100)] + wins)
+    for s in (-1, 1):
+        out += wall('y', s * L, s * (L - 6), -W + 6, W - 6, 8, 104, m, [(-34, 34, 8, 98)])
+    return out
+
+
+def monorail():
+    r, f = rotate([s.moved(lambda p: add(p, CAR_POS)) for s in car_solids()], CAR_POS, CAR_ANG[1], CAR_ANG[0], CAR_ANG[2])
+    M.ent('func_brush', CAR_POS, solids=r, targetname='ph_car_fallen', vrad_brush_cast_shadows='1', Solidity='0', disableshadows='0')
+    at = lambda x, y, z=0: f(add((x, y, z), CAR_POS))
+    # rubble ramps up to the raised end and the two side doors
+    for (x, y), (ox, oy), wd in (((-250, 0), (-330, 0), 84), ((250, 0), (320, 0), 84), ((0, 56), (0, 116), 84), ((0, -56), (0, -116), 84)):
+        a, b = at(x, y, 8), at(ox, oy)
+        if a[2] - PLAZA > 6:
+            M.detail(beam((b[0], b[1], PLAZA + 1), (a[0], a[1], a[2] - 1), wd, max(12, a[2] - PLAZA), P['pylon']))
+    # fallen pylon leans on the roof and doubles as the way up
+    M.detail(beam((-112, -330, PLAZA), (36, -121, 66), 44, 30, P['pylon']))
+    # toppled neon sign
+    cover(100, 170, PLAZA, 170, 22, 58, 12)
+    # plaza cover
+    cover(-300, -330, PLAZA, 90, 36, 44, 20); cover(300, 330, PLAZA, 90, 36, 44, 20)
+    cover(-60, 300, PLAZA, 56, 56, 48); cover(70, -300, PLAZA, 56, 56, 48)
+    cover(-470, -280, PLAZA, 40, 96, 48); cover(470, 290, PLAZA, 40, 96, 48)
+
+
+def open_areas():
+    # lodge courtyard and garage forecourt
+    cover(-250, 230, 0, 96, 40, 40); cover(-250, -40, 0, 40, 110, 44); cover(-215, 90, 0, 40, 40, 44)
+    cover(250, -240, 0, 110, 40, 44); cover(236, 40, 0, 40, 110, 44); cover(220, -90, 0, 36, 64, 60)
+    rail(-168, 176, -160, 256, 0, 36); rail(-168, -110, -160, 30, 0, 36)
+    rail(160, -256, 168, -176, 0, 36); rail(160, -30, 168, 110, 0, 36)
+    # pool deck: cabanas break the long sightline, parapet towards the plaza
+    for x, y, d in ((170, 700, 1), (720, 650, 1), (470, 706, 1)):
+        M.detail(box(x - 56, y - 44, DECK, x - 50, y + 44, DECK + 96, P['block']), box(x + 50, y - 44, DECK, x + 56, y + 44, DECK + 96, P['block']),
+                 box(x - 60, y - 48, DECK + 96, x + 60, y + 48, DECK + 102, P['roof']))
+    rail(-90, 400, -8, 408, DECK, 36); rail(136, 400, 300, 408, DECK, 36); rail(380, 400, 512, 408, DECK, 36); rail(640, 430, 750, 438, DECK, 36)
+    cover(-60, 600, DECK, 40, 90, 44); cover(200, 560, DECK, 40, 60, 40); cover(860, 560, DECK, 60, 40, 44); cover(560, 440, DECK, 24, 24, 0.0 + 40) if False else None
+    cover(900, 690, DECK, 60, 60, 56)
+    # service alley
+    b = mats(P['block'], top=P['roof'])
+    M.add(box(-120, -576, 0, 160, -400, 168, b), box(-700, -CY, 0, -280, -576, 168, b))
+    M.add(box(-160, -432, 0, -120, -400, 168, b))
+    M.add(wall('x', -432, -400, -640, -160, 0, 120, b, [(-280, -160, 0, 120), (-520, -400, 0, 120)]))
+    M.add(box(-120, -576, 168, 160, -400, SKY, CLIP), box(-700, -CY, 168, -280, -576, SKY, CLIP))
+    cover(60, -716, 0, 64, 48, 56); cover(-60, -610, 0, 48, 48, 44); cover(-240, -540, 0, 40, 40, 44) if False else None
+    cover(-340, -470, 0, 48, 40, 48); cover(-620, -548, 0, 64, 40, 48); cover(-860, -520, 0, 56, 56, 56); cover(500, -700, 0, 64, 64, 56)
+    # aprons
+    cover(-820, -300, 0, 90, 40, 48, 25); cover(820, 260, 0, 90, 40, 48, 25)
+
+
+def spawn_areas():
+    cw = P['core_wall']
+    # cactus garden
+    M.add(wall('x', -136, -120, -CX, -640, 0, 184, cw, [(-770, -660, 0, 184)]))
+    M.add(wall('x', 544, 560, -CX, -640, 0, 184, cw, [(-960, -800, 0, 184)]))
+    M.detail(box(-1000, 60, 140, -800, 420, 146, P['roof']), [box(x - 4, y - 4, 0, x + 4, y + 4, 140, P['side']) for x in (-804,) for y in (66, 414)])
+    cover(-690, 420, 0, 50, 50, 36); cover(-690, 60, 0, 50, 90, 36)
+    # delivery yard
+    M.add(wall('x', 120, 136, 640, CX, 0, 184, cw, [(660, 770, 0, 184)]))
+    M.add(wall('x', -560, -544, 640, CX, 0, 184, cw, [(800, 960, 0, 184)]))
+    M.detail(box(800, -420, 140, 1000, -60, 146, P['roof']), [box(804 - 4, y - 4, 0, 804 + 4, y + 4, 140, P['side']) for y in (-414, -66)])
+    cover(700, -440, 0, 64, 64, 64); cover(700, -20, 0, 64, 48, 48)
+
+
+# ------------------------------------------------------ boundary, ring, gates
+GATES = [('w', 250, 442), ('w', -400, -208), ('e', -442, -250), ('e', 208, 400), ('n', -600, -408), ('n', 740, 932), ('s', 200, 392), ('s', -932, -740)]
+
+
+def boundary():
+    cw, T = P['core_wall'], 32
+    hole = lambda side: [(a, b, -100, 150) for s, a, b in GATES if s == side]
+    M.add(wall('y', -CX - T, -CX, -CY - T, CY + T, 0, WALLH, cw, hole('w')), wall('y', CX, CX + T, -CY - T, CY + T, 0, WALLH, cw, hole('e')))
+    M.add(wall('x', CY, CY + T, -CX, CX, 0, WALLH, cw, hole('n')), wall('x', -CY - T, -CY, -CX, CX, 0, WALLH, cw, hole('s')))
+    M.add(box(-CX - T, -CY - T, WALLH, -CX, CY + T, SKY, CLIP), box(CX, -CY - T, WALLH, CX + T, CY + T, SKY, CLIP))
+    M.add(box(-CX, CY, WALLH, CX, CY + T, SKY, CLIP), box(-CX, -CY - T, WALLH, CX, -CY, SKY, CLIP))
+    M.add(box(740, CY, 0, 932, CY + T, DECK, P['deck']))
+    for i, (s, a, b) in enumerate(GATES):
+        z = DECK if (s, a) == ('n', 740) else 0
+        r = {'w': (-CX - 24, a, -CX - 8, b), 'e': (CX + 8, a, CX + 24, b), 'n': (a, CY + 8, b, CY + 24), 's': (a, -CY - 24, b, -CY - 8)}[s]
+        M.ent('func_brush', solids=[box(r[0], r[1], z, r[2], r[3], 150, P['gate'])], targetname='ph_gate', Solidity='0', vrad_brush_cast_shadows='0')
+        q = (r[0] - 24, r[1], r[2] + 24, r[3]) if s in 'we' else (r[0], r[1] - 24, r[2], r[3] + 24)
+        M.ent('func_nav_blocker', solids=[box(q[0], q[1], z - 8, q[2], q[3], z + 100, TRIGGER)], targetname='ph_gate_nav', teamToBlock='-1', StartDisabled='1')
+    # outer edge
+    c = P['cliff']
+    M.add(box(-RX - 64, -RY - 64, 0, -RX, RY + 64, 384, c), box(RX, -RY - 64, 0, RX + 64, RY + 64, 384, c))
+    M.add(box(-RX, RY, 0, RX, RY + 64, 384, c), box(-RX, -RY - 64, 0, RX, -RY, 384, c))
+    s = SKYBOX
+    a, b = RX + 64, RY + 64
+    M.add(box(-a - 16, -b - 16, BASE, -a, b + 16, SKY, s), box(a, -b - 16, BASE, a + 16, b + 16, SKY, s),
+          box(-a, b, BASE, a, b + 16, SKY, s), box(-a, -b - 16, BASE, a, -b, SKY, s), box(-a - 16, -b - 16, SKY, a + 16, b + 16, SKY + 16, s))
+    M.add(box(-a, -b, BASE - 16, a, b, BASE, NODRAW))
+
+
+def ring_areas():
+    b = mats(P['block'], top=P['roof'])
+    def block(x0, y0, x1, y1, h, clip=True):
+        M.add(box(x0, y0, 0, x1, y1, h, b))
+        if clip: M.add(box(x0, y0, h, x1, y1, SKY, CLIP))
+    # west: motel back court, cabins and parked cars
+    block(-1700, 700, -1480, 1000, 150); block(-1700, 200, -1500, 460, 150); block(-1340, 480, -1200, 620, 150); block(-1700, -500, -1520, -240, 150)
+    cover(-1330, 160, 0, 80, 180, 56); cover(-1250, -120, 0, 180, 80, 56, 20); cover(-1200, 860, 0, 80, 180, 56, -15); cover(-1400, -600, 0, 96, 96, 64)
+    # north: maintenance yard with an open shed and rail stock
+    M.add(wall('x', 1240, 1256, -200, 500, 0, 220, P['block']), wall('y', -200, -184, 960, 1240, 0, 220, P['block'], [(1010, 1170, 0, 160)]),
+          wall('y', 484, 500, 960, 1240, 0, 220, P['block'], [(1010, 1170, 0, 160)]), box(-200, 960, 220, 500, 1256, 236, P['roof']))
+    M.add(box(-200, 960, 236, 500, 1256, SKY, CLIP))
+    cover(150, 1090, 0, 300, 70, 90); cover(-560, 1000, 0, 260, 60, 60, 8); cover(860, 1080, 0, 220, 70, 72, -10); cover(-900, 1120, 0, 120, 120, 80); cover(1250, 1050, 0, 90, 200, 72)
+    # east: truck lot
+    block(1500, 200, 1700, 520, 150)
+    cover(1330, 60, 0, 110, 360, 110, 8); cover(1420, -520, 0, 110, 360, 110, -14); cover(1220, -900, 0, 300, 110, 110, 5); cover(1250, 620, 0, 120, 90, 60); cover(1600, -150, 0, 64, 64, 64)
+    # south: desert wash, boulders and a culvert
+    cover(-800, -1130, -48, 140, 110, 84, 25); cover(-150, -1120, -48, 160, 90, 84, -12); cover(420, -1110, -48, 120, 120, 84, 40); cover(820, -880, 0, 110, 90, 64)
+    cover(-1250, -870, 0, 120, 100, 70, 15); cover(-480, -870, 0, 160, 60, 60); cover(100, -880, 0, 60, 80, 60)
+
+
+# --------------------------------------------------------- spawns, objectives
+CORE_SPAWNS = [  # x, y, yaw
+    # lodge side
+    (-940, 0, 0), (-860, 60, 0), (-740, 120, 0), (-920, 470, 90), (-720, 500, 0), (-900, 660, 0), (-700, 660, 0), (-960, -300, 0), (-900, -200, 0),
+    (-590, 330, 0), (-480, 470, 0), (-330, 450, 270), (-470, 60, 0), (-590, 180, 0), (-480, 180, 0),
+    # upper lodge
+    (-470, 60, 0, FF), (-460, 200, 0, FF), (-480, 420, 0, FF), (-280, 460, 270, FF),
+    # diner side
+    (940, 0, 180), (860, -60, 180), (740, -120, 180), (920, -470, 270), (720, -500, 180), (900, -660, 180), (700, -660, 180), (960, 300, 180), (900, 200, 180),
+    (500, -140, 90), (560, 40, 180), (510, -340, 180), (300, -420, 90), (220, -390, 90), (500, -510, 90),
+    # upper diner
+    (430, 40, 135, FF), (560, -60, 135, FF), (500, -250, 180, FF), (230, -520, 90, FF),
+    # deck
+    (-60, 690, 0, DECK), (330, 690, 180, DECK), (600, 700, 180, DECK), (940, 500, 180, DECK), (820, 480, 180, DECK), (400, 560, 180, 0),
+    # alley
+    (60, -640, 180), (-200, -690, 90), (-440, -520, 0), (-700, -500, 0), (-940, -680, 45), (-820, -640, 45), (330, -660, 180),
+]
+RING_SPAWNS = [(x, y, 0 if x < 0 else 180) for x, y in (
+    [(-1100, y) for y in (-560, -100, 60, 560, 720, 1000)] + [(-1420, y) for y in (-760, -380, -60, 100, 320, 760, 1100)] + [(-1600, y) for y in (-900, -100, 100, 580, 1100)]
+    + [(1100, y) for y in (-760, -560, -60, 100, 460, 760)] + [(1580, y) for y in (-1100, -760, -400, 60, 640, 900, 1150)] + [(1250, y) for y in (-1150, -700, -260, 380, 840, 1220)])]
+RING_SPAWNS += [(x, y, 270) for x, y in ((-700, 880), (-340, 1180), (-300, 880), (0, 1010), (330, 1010), (640, 1180), (640, 900), (1000, 1200))]
+RING_SPAWNS += [(x, y, 90) for x, y in ((-1000, -880), (-650, -860), (-260, -870), (300, -870), (640, -880))]
+RING_SPAWNS += [(x, y, 90, -48) for x, y in ((-1050, -1150), (-560, -1150), (120, -1150), (640, -1150))]
+START_T = [(-960 + 72 * i, -70 + 78 * j, 0) for j in range(8) for i in range(4)]
+START_CT = [(960 - 72 * i, 70 - 78 * j, 180) for j in range(8) for i in range(4)]
+DOM = [('A', -280, 110, 0, 130), ('B', -150, -90, PLAZA, 150), ('C', 270, -150, 0, 130)]
+HARD = [('Monorail', 0, 0, PLAZA), ('Diner', DC[0], DC[1], 0), ('Pool deck', 60, 640, DECK), ('Lodge lobby', -520, 0, 0), ('Service alley', -200, -560, 0)]
+
+
+def entities():
+    for cls, L in (('info_player_terrorist', START_T), ('info_player_counterterrorist', START_CT)):
+        for x, y, a in L: M.ent(cls, (x, y, 2), (0, a, 0))
+    M.ent('light_environment', (0, 0, 700), (0, 215, 0), pitch='-24', _light='255 196 128 620', _ambient='120 146 190 170',
+          _lightHDR='-1 -1 -1 1', _lightscaleHDR='1', _ambientHDR='-1 -1 -1 1', _AmbientScaleHDR='1', SunSpreadAngle='2')
+    M.ent('shadow_control', (0, 0, 690), (24, 215, 0), color='92 88 104', distance='90')
+    M.ent('env_tonemap_controller', (0, 0, 680), targetname='tonemap')
+    M.ent('info_camera_link' if False else 'info_target', (0, 0, 300), targetname='ph_centre')
+
+
+def spawn_config(path):
+    with open(path, 'w') as f:
+        f.write('// Written by mapsrc/generate.py. The in-game editor (ph_edit) saves over it.\n"perihelion"\n{\n\t"spawns"\n\t{\n')
+        n = 0
+        for tag, L in (('core', CORE_SPAWNS), ('ring', RING_SPAWNS)):
+            for s in L:
+                z = s[3] if len(s) > 3 else 0
+                n += 1
+                f.write(f'\t\t"{n}" {{ "pos" "{s[0]} {s[1]} {z + 2}" "yaw" "{s[2]}" "area" "{tag}" }}\n')
+        for tag, L in (('start_t', START_T), ('start_ct', START_CT)):
+            for x, y, a in L:
+                n += 1
+                f.write(f'\t\t"{n}" {{ "pos" "{x} {y} 2" "yaw" "{a}" "area" "{tag}" }}\n')
+        f.write('\t}\n\t"domination"\n\t{\n')
+        for k, x, y, z, r in DOM: f.write(f'\t\t"{k}" {{ "pos" "{x} {y} {z}" "radius" "{r}" "height" "110" }}\n')
+        f.write('\t}\n\t"hardpoint"\n\t{\n')
+        for i, (k, x, y, z) in enumerate(HARD): f.write(f'\t\t"{i + 1}" {{ "name" "{k}" "pos" "{x} {y} {z}" "radius" "150" "height" "110" }}\n')
+        f.write('\t}\n}\n')
+    return n
+
+
+M.add(G.build(P['side']))
+for f in (plaza_steps, lodge, diner, monorail, open_areas, spawn_areas, boundary, ring_areas, entities): f()
+if __name__ == '__main__':
+    out = [a for a in sys.argv[1:] if not a.startswith('--')][0]
+    print(M.write(out), 'spawn points:', spawn_config(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'configs', 'maps', 'dm_perihelion.cfg')))

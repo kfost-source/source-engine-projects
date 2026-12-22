@@ -24,6 +24,7 @@ public void OnPluginStart()
     Killcam_Init();
     HookEvent("player_death", Ev_Death);
     HookEvent("player_spawn", Ev_Spawn);
+    HookEvent("player_team", Ev_Team);
     CreateTimer(1.0, Timer_Watchdog, _, TIMER_REPEAT);
     for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c)) { g_DiedAt[c] = GetGameTime(); RequestFrame(NextFrame_Model, GetClientUserId(c)); }
 }
@@ -45,7 +46,7 @@ public Action Timer_Watchdog(Handle t)
 {
     float now = GetGameTime();
     for (int c = 1; c <= MaxClients; c++) {
-        if (!IsClientInGame(c) || GetClientTeam(c) < 2 || IsPlayerAlive(c) || now - g_DiedAt[c] < cvRespawn.FloatValue + 1.0) continue;
+        if (!IsClientInGame(c) || GetClientTeam(c) < 2 || IsPlayerAlive(c) || !ReadyToSpawn(c) || now - g_DiedAt[c] < cvRespawn.FloatValue + 1.0) continue;
         g_Rescues++;
         LogMessage("watchdog: respawned %L, dead for %.1f s, scheduled=%s", c, now - g_DiedAt[c], g_RespawnAt[c] > 0.0 ? "yes, but it did not take effect" : "no");
         g_RespawnAt[c] = 0.0;
@@ -70,12 +71,21 @@ public void Ev_Death(Event e, const char[] n, bool nb)
     g_RespawnAt[v] = g_DiedAt[v] + cvRespawn.FloatValue;
     Killcam_Death(v, k, w);
 }
+/* Joining a team fires no death event, so the first spawn is scheduled here. A real death afterwards overrides it. */
+public void Ev_Team(Event e, const char[] n, bool nb)
+{
+    int c = GetClientOfUserId(e.GetInt("userid"));
+    if (!c || e.GetBool("disconnect")) return;
+    g_DiedAt[c] = GetGameTime();
+    g_RespawnAt[c] = e.GetInt("team") > 1 ? g_DiedAt[c] + 0.5 : 0.0;
+}
+bool ReadyToSpawn(int c) { return GetEntProp(c, Prop_Send, "m_iClass") != 0; }   // no class yet: a human is in the menu, or a bot is one think behind
 public void Ev_Spawn(Event e, const char[] n, bool nb)
 {
     int c = GetClientOfUserId(e.GetInt("userid"));
     if (!c || !IsPlayerAlive(c)) return;
     Killcam_Stop(c);
-    g_RespawnAt[c] = 0.0;
+    // the schedule stays: a late joiner gets this event and is then dropped into observer mode in the same frame
     RequestFrame(NextFrame_Model, GetClientUserId(c));
 }
 void NextFrame_Model(int uid) { int c = GetClientOfUserId(uid); if (c && IsClientInGame(c)) g_RecModel[c] = GetEntProp(c, Prop_Send, "m_nModelIndex"); }
@@ -85,10 +95,12 @@ public void OnGameFrame()
     if (cvKcOn.BoolValue) Killcam_Frame();
     float now = GetGameTime();
     for (int c = 1; c <= MaxClients; c++) {
-        if (g_RespawnAt[c] > 0.0 && now >= g_RespawnAt[c] - 0.001 && IsClientInGame(c) && !IsPlayerAlive(c) && GetClientTeam(c) > 1) {
+        if (g_RespawnAt[c] > 0.0 && now >= g_RespawnAt[c] - 0.001 && IsClientInGame(c) && IsPlayerAlive(c)) g_RespawnAt[c] = 0.0;
+        if (g_RespawnAt[c] > 0.0 && now >= g_RespawnAt[c] - 0.001 && IsClientInGame(c) && !IsPlayerAlive(c) && GetClientTeam(c) > 1 && ReadyToSpawn(c)) {
             g_RespawnAt[c] = 0.0;
             float t0 = GetEngineTime();
             CS_RespawnPlayer(c);
+            if (!IsPlayerAlive(c)) g_RespawnAt[c] = now + 0.1;          // refused: keep trying, the watchdog is only a backstop
             float ms = (GetEngineTime() - t0) * 1000.0;
             g_PerfN++; g_PerfSum += ms; if (ms > g_PerfMax) g_PerfMax = ms;
         }

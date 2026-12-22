@@ -11,12 +11,15 @@ int g_Aim[MAXPLAYERS + 1];             // forced target (userid), 0 = normal AI
 float g_FireAt[MAXPLAYERS + 1];
 bool g_Hold[MAXPLAYERS + 1];           // stand still
 int g_Strafe[MAXPLAYERS + 1];
+bool g_DieAfterThrow;
 
 public void OnPluginStart()
 {
     RegServerCmd("pt_stage", Cmd_Stage, "pt_stage <weapon> <dist> <delay> <strafe>: put a bot in front of the human and let it kill them");
     RegServerCmd("pt_free", Cmd_Free, "return all bots to normal");
     RegServerCmd("pt_human", Cmd_Human, "print state of the human client");
+    RegServerCmd("pt_mass", Cmd_Mass, "pt_mass <n>: one enemy kills the human and n-1 bots on the same tick");
+    RegServerCmd("pt_slay", Cmd_Slay, "the human dies to world damage");
     RegServerCmd("pt_panels", Cmd_Panels, "close all client menus");
     RegServerCmd("pt_give", Cmd_Give, "pt_give <userid> <weapon>");
 }
@@ -35,6 +38,7 @@ public Action Cmd_Stage(int a)
     GetCmdArg(2, x, sizeof(x)); float dist = StringToFloat(x);
     GetCmdArg(3, x, sizeof(x)); float delay = StringToFloat(x);
     GetCmdArg(4, x, sizeof(x)); int strafe = StringToInt(x);
+    GetCmdArg(5, x, sizeof(x)); g_DieAfterThrow = StringToInt(x) != 0;
     int h = Human(), b = 0;
     if (!h || !IsPlayerAlive(h)) { PrintToServer("no living human"); return Plugin_Handled; }
     for (int i = 1; i <= MaxClients; i++) if (IsClientInGame(i) && IsFakeClient(i) && IsPlayerAlive(i) && GetClientTeam(i) > 1 && GetClientTeam(i) != GetClientTeam(h) && !g_Aim[i]) { b = i; break; }
@@ -56,17 +60,35 @@ public Action Cmd_Stage(int a)
     Equip(b, w);
     TeleportEntity(b, best, ang, NULL_VECTOR);
     ang[1] += 180.0; TeleportEntity(h, NULL_VECTOR, ang, NULL_VECTOR);
-    SetEntityHealth(h, 100);
+    SetEntityHealth(h, StrEqual(w, "weapon_hegrenade") ? 5 : 100);
     g_Aim[b] = GetClientUserId(h); g_FireAt[b] = GetGameTime() + delay; g_Strafe[b] = strafe; g_Hold[b] = !strafe;
     PrintToServer("stage: bot %N (%d) weapon %s at %.0f units", b, GetClientUserId(b), w, bestd);
     return Plugin_Handled;
 }
+public void OnEntityCreated(int e, const char[] cls)
+{
+    if (g_DieAfterThrow && StrEqual(cls, "hegrenade_projectile")) { g_DieAfterThrow = false; CreateTimer(0.25, KillThrower); }
+}
+public Action KillThrower(Handle t) { for (int i = 1; i <= MaxClients; i++) if (g_Aim[i] && IsClientInGame(i) && IsPlayerAlive(i)) ForcePlayerSuicide(i); return Plugin_Stop; }
 public bool NoPlayers(int e, int m) { return e > MaxClients || e == 0; }
 public Action Cmd_Free(int a) { for (int i = 0; i <= MaxClients; i++) { g_Aim[i] = 0; g_Hold[i] = false; } return Plugin_Handled; }
 public Action Cmd_Give(int a)
 {
     char x[32]; GetCmdArg(1, x, sizeof(x)); int c = GetClientOfUserId(StringToInt(x)); GetCmdArg(2, x, sizeof(x));
     if (c && IsPlayerAlive(c)) Equip(c, x);
+    return Plugin_Handled;
+}
+public Action Cmd_Slay(int a) { int h = Human(); if (h && IsPlayerAlive(h)) SDKHooks_TakeDamage(h, 0, 0, 500.0, DMG_FALL); return Plugin_Handled; }
+public Action Cmd_Mass(int a)
+{
+    char x[8]; GetCmdArg(1, x, sizeof(x)); int n = StringToInt(x), h = Human(), k = 0;
+    if (!h || !IsPlayerAlive(h)) { PrintToServer("no living human"); return Plugin_Handled; }
+    for (int i = 1; i <= MaxClients; i++) if (IsClientInGame(i) && IsPlayerAlive(i) && GetClientTeam(i) > 1 && GetClientTeam(i) != GetClientTeam(h)) { k = i; break; }
+    if (!k) { PrintToServer("no enemy"); return Plugin_Handled; }
+    int done = 1; float t = GetEngineTime();
+    SDKHooks_TakeDamage(h, k, k, 500.0, DMG_BULLET);
+    for (int i = 1; i <= MaxClients && done < n; i++) if (i != h && IsClientInGame(i) && IsPlayerAlive(i) && GetClientTeam(i) == GetClientTeam(h)) { SDKHooks_TakeDamage(i, k, k, 500.0, DMG_BULLET); done++; }
+    PrintToServer("killed %d players on one tick by %N in %.2f ms", done, k, (GetEngineTime() - t) * 1000.0);
     return Plugin_Handled;
 }
 public Action Cmd_Panels(int a)
@@ -97,6 +119,14 @@ public Action OnPlayerRunCmd(int c, int &buttons, int &impulse, float vel[3], fl
     buttons = 0; vel[0] = vel[1] = 0.0;
     if (g_Strafe[c]) vel[1] = Sine(GetGameTime() * 3.0) > 0.0 ? 250.0 : -250.0;
     char w[32]; GetClientWeapon(c, w, sizeof(w));
+    if (StrEqual(w, "weapon_awp") || StrEqual(w, "weapon_scout")) {
+        if (left < 1.4 && GetEntProp(c, Prop_Send, "m_iFOV") == 0 && RoundToFloor(GetGameTime() * 10.0) % 4 == 0) buttons |= IN_ATTACK2;
+    }
+    if (StrEqual(w, "weapon_hegrenade")) {
+        ang[0] -= dist * 0.02; TeleportEntity(c, NULL_VECTOR, ang, NULL_VECTOR);
+        if (left < 0.6 && left > 0.0) buttons |= IN_ATTACK;             // pull the pin, then let go
+        return Plugin_Changed;
+    }
     if (left <= 0.0) {
         if (StrEqual(w, "weapon_knife") && dist > 55.0) vel[0] = 250.0;
         if (RoundToFloor(GetGameTime() * 20.0) % 2 == 0) buttons |= IN_ATTACK;

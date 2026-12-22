@@ -10,6 +10,7 @@ WORK = os.path.dirname(os.path.dirname(HERE))
 SH, OUT = os.path.join(WORK, 'client/cstrike/screenshots'), os.path.join(HERE, '../build/shots')
 os.makedirs(OUT, exist_ok=True)
 name, weapon, dist, delay, strafe = sys.argv[1:6]
+if ',' in strafe: strafe = strafe.replace(',', ' ')          # 'strafe,die_after_throw'
 at = [float(x) for x in sys.argv[6:]] or [0.15, 0.8, 1.5, 2.2, 2.5, 2.8, 3.3]
 s, c = Rcon(27015), Rcon(27025)
 st = lambda: s.cmd('pt_human')

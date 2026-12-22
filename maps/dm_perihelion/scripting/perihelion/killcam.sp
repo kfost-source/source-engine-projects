@@ -44,6 +44,10 @@ int g_SndTick[KC_MAXSNDS], g_SndEnt[KC_MAXSNDS], g_SndChan[KC_MAXSNDS], g_SndLev
 float g_SndVol[KC_MAXSNDS], g_SndPos[KC_MAXSNDS][3];
 char g_SndName[KC_MAXSNDS][96];
 
+#define KC_MAXBOOM 32
+int g_BoomTick[KC_MAXBOOM], g_BoomHead, g_BoomInt[KC_MAXBOOM][6];
+float g_BoomPos[KC_MAXBOOM][3], g_BoomNrm[KC_MAXBOOM][3], g_BoomScale[KC_MAXBOOM];
+
 // ---- per viewer playback
 enum struct KcView {
     bool active;
@@ -59,6 +63,7 @@ enum struct KcView {
     bool gunReset;
     int shotCursor;
     int sndCursor;
+    int boomCursor;
     int lastVSeq;
     int lastFov;
     bool killShown;
@@ -80,18 +85,19 @@ int g_EntViewer[2049];             // entity index -> the only client that may r
 Handle g_hSetNumOverlays;
 int g_offOverlay = -1, g_LayerStride;
 int oOrigin, oEye, oRot, oViewZ, oSeq, oCycle, oPose, oFov, oActive, oVm, oHealth, oWorldModel, oVmModel, oVmSeq, oVmParity;
-ConVar cvKcGunX, cvKcGunZ, cvKcOn, cvKcLead, cvKcGhosts, cvKcPerView, cvKcTail;
+ConVar cvKcBotTest, cvKcGunX, cvKcGunZ, cvKcOn, cvKcLead, cvKcGhosts, cvKcPerView, cvKcTail;
 Handle g_KcHud;
 
 void Killcam_Init()
 {
     cvKcOn = CreateConVar("ph_killcam", "1", "Show killcams to human players.", 0, true, 0.0, true, 1.0);
     cvKcLead = CreateConVar("ph_killcam_lead", "2.5", "Seconds of play before the kill that a killcam shows.", 0, true, 0.5, true, 2.8);
-    cvKcTail = CreateConVar("ph_killcam_tail", "0.35", "Seconds a killcam keeps running after the kill, if the respawn allows it.", 0, true, 0.0, true, 1.0);
+    cvKcTail = CreateConVar("ph_killcam_tail", "0.8", "Most seconds a killcam holds the final view after the kill. A respawn always ends it.", 0, true, 0.0, true, 2.0);
     cvKcGhosts = CreateConVar("ph_killcam_ghosts", "28", "Most ghost players that may exist at once, over all killcams.", 0, true, 1.0, true, float(KC_MAXGHOSTS));
     cvKcPerView = CreateConVar("ph_killcam_ghosts_per_view", "7", "Most ghost players in one killcam.", 0, true, 1.0, true, 16.0);
-    cvKcGunX = CreateConVar("ph_killcam_gun_x", "-6.0", "Forward offset of the first-person weapon in a killcam.");
-    cvKcGunZ = CreateConVar("ph_killcam_gun_z", "0.0", "Vertical offset of the first-person weapon in a killcam.");
+    cvKcBotTest = CreateConVar("ph_killcam_bot_test", "0", "Test only: also run killcams for bots in client slots up to this number.", FCVAR_DONTRECORD, true, 0.0, true, float(MAXPLAYERS));
+    cvKcGunX = CreateConVar("ph_killcam_gun_x", "-13.0", "Forward offset of the first-person weapon in a killcam.");
+    cvKcGunZ = CreateConVar("ph_killcam_gun_z", "-1.0", "Vertical offset of the first-person weapon in a killcam.");
     g_KcHud = CreateHudSynchronizer();
 
     GameData gd = new GameData("perihelion.games");
@@ -125,12 +131,13 @@ void Killcam_Init()
         SetFailState("killcam: a network property is missing in this build");
 
     AddTempEntHook("Shotgun Shot", Kc_OnShot);
+    AddTempEntHook("Explosion", Kc_OnBoom);
     AddNormalSoundHook(Kc_OnSound);
 }
 
 void Killcam_MapStart()
 {
-    g_RecTick = 0; g_ShotHead = 0; g_SndHead = 0; g_KcActive = 0; g_LayerStride = 0; g_offOverlay = -1;
+    g_RecTick = 0; g_ShotHead = 0; g_SndHead = 0; g_BoomHead = 0; g_KcActive = 0; g_LayerStride = 0; g_offOverlay = -1;
     for (int i = 0; i < sizeof(g_Rec); i++) g_Rec[i] = 0;
     for (int i = 0; i < KC_MAXSHOTS; i++) g_Shots[i].tick = -1;
     for (int i = 0; i < KC_MAXSNDS; i++) g_SndTick[i] = -1;
@@ -219,6 +226,33 @@ public Action Kc_OnShot(const char[] te, const int[] players, int num, float del
     if (n == num) return Plugin_Continue;
     if (n > 0) Kc_SendShot(s, keep, n);
     return Plugin_Stop;
+}
+
+static const char BOOM_NUM[][] = {"m_nModelIndex", "m_nFrameRate", "m_nFlags", "m_chMaterialType", "m_nRadius", "m_nMagnitude"};
+public Action Kc_OnBoom(const char[] te, const int[] players, int num, float delay)
+{
+    if (g_KcReplaying) return Plugin_Continue;
+    int i = g_BoomHead++ % KC_MAXBOOM;
+    g_BoomTick[i] = g_RecTick;
+    TE_ReadVector("m_vecOrigin[0]", g_BoomPos[i]); TE_ReadVector("m_vecNormal", g_BoomNrm[i]);
+    g_BoomScale[i] = TE_ReadFloat("m_fScale");
+    for (int k = 0; k < sizeof(BOOM_NUM); k++) g_BoomInt[i][k] = TE_ReadNum(BOOM_NUM[k]);
+    if (g_KcActive == 0) return Plugin_Continue;
+    int keep[MAXPLAYERS + 1], n;
+    for (int p = 0; p < num; p++) if (!g_Kc[players[p]].active) keep[n++] = players[p];
+    if (n == num) return Plugin_Continue;
+    if (n > 0) Kc_SendBoom(i, keep, n);
+    return Plugin_Stop;
+}
+void Kc_SendBoom(int i, const int[] to, int n)
+{
+    g_KcReplaying = true;
+    TE_Start("Explosion");
+    TE_WriteVector("m_vecOrigin[0]", g_BoomPos[i]); TE_WriteVector("m_vecNormal", g_BoomNrm[i]);
+    TE_WriteFloat("m_fScale", g_BoomScale[i]);
+    for (int k = 0; k < sizeof(BOOM_NUM); k++) TE_WriteNum(BOOM_NUM[k], g_BoomInt[i][k]);
+    TE_Send(to, n);
+    g_KcReplaying = false;
 }
 
 void Kc_SendShot(Shot s, const int[] to, int n)
@@ -410,7 +444,7 @@ static void EyeOf(int b, float o[3], float a[3])
 /* Called from the death event. killer may be dead already (grenades). */
 void Killcam_Death(int victim, int killer, const char[] weapon)
 {
-    if (!cvKcOn.BoolValue || IsFakeClient(victim)) return;
+    if (!cvKcOn.BoolValue || (IsFakeClient(victim) && victim > cvKcBotTest.IntValue)) return;
     if (killer < 1 || killer == victim) return;                  // suicide or world damage: nobody's view to show
     KcView k;
     k = g_Kc[victim];
@@ -447,12 +481,14 @@ static void Start(int v)
     SDKHook(cam, SDKHook_SetTransmit, Kc_GhostTransmit);
     g_EntViewer[cam] = v;
     k.cam = EntIndexToEntRef(cam);
-    k.gun = MakeCameraGun(cam, v); k.gunModel = 0; k.gunReset = false;
+    k.gun = MakeCameraGun(cam); k.gunModel = 0; k.gunReset = false;
     k.startedAt = g_RecTick; k.killShown = false; k.lastVSeq = -1; k.lastFov = -1;
     k.shotCursor = g_ShotHead > KC_MAXSHOTS ? g_ShotHead - KC_MAXSHOTS : 0;
     while (k.shotCursor < g_ShotHead && g_Shots[k.shotCursor % KC_MAXSHOTS].tick < k.firstTick) k.shotCursor++;
     k.sndCursor = g_SndHead > KC_MAXSNDS ? g_SndHead - KC_MAXSNDS : 0;
     while (k.sndCursor < g_SndHead && g_SndTick[k.sndCursor % KC_MAXSNDS] < k.firstTick) k.sndCursor++;
+    k.boomCursor = g_BoomHead > KC_MAXBOOM ? g_BoomHead - KC_MAXBOOM : 0;
+    while (k.boomCursor < g_BoomHead && g_BoomTick[k.boomCursor % KC_MAXBOOM] < k.firstTick) k.boomCursor++;
     k.active = true;
     if (g_KcActive++ == 0) Kc_HookLive(true);
     g_Kc[v] = k;
@@ -528,8 +564,9 @@ static void Step(int v)
         EyeOf(b, o, a);
         if (ct != t && t <= k.killTick && ct < t) LookAtVictim(v, t, o, a);       // killer already dead: hold and watch the victim
         TeleportEntity(cam, o, a, NULL_VECTOR);
-        ShowWeapon(v, k, b, ct == t || t > k.killTick);
+        ShowWeapon(v, k, b, ct == (t > k.killTick ? k.killTick : t));
     }
+    if (t < k.killTick + 5) SeatVictim(v, k.killTick);
     for (int i = 0; i < KC_MAXGHOSTS; i++) {
         if (g_GhostViewer[i] != v) continue;
         int p = g_GhostOf[i];
@@ -547,6 +584,7 @@ static void Step(int v)
         Kc_SendShot(s, me, 1);
         k.shotCursor++;
     }
+    while (k.boomCursor < g_BoomHead && g_BoomTick[k.boomCursor % KC_MAXBOOM] <= t) Kc_SendBoom(k.boomCursor++ % KC_MAXBOOM, me, 1);
     while (k.sndCursor < g_SndHead) {
         int i = k.sndCursor % KC_MAXSNDS;
         if (g_SndTick[i] > t) break;
@@ -559,9 +597,33 @@ static void Step(int v)
         }
         k.sndCursor++;
     }
-    if (!k.killShown && t >= k.killTick) k.killShown = true;
+    if (!k.killShown && t >= k.killTick) { k.killShown = true; PlaceRagdoll(v, k.killTick); }
     if (live % 16 == 0) Overlay(v, k);
     g_Kc[v] = k;
+}
+
+/* A dead player's origin jumps to eye height, and the late-revealed body would start from there. Put it where the
+ * victim really stood on their last recorded tick. */
+static void PlaceRagdoll(int v, int killTick)
+{
+    int rag = GetEntPropEnt(v, Prop_Send, "m_hRagdoll"), t = killTick;
+    if (rag < 1) return;
+    while (t > killTick - 20 && !Kc_HaveFrame(t, v)) t--;
+    if (!Kc_HaveFrame(t, v)) return;
+    float o[3];
+    for (int i = 0; i < 3; i++) o[i] = view_as<float>(g_Rec[Base(t, v) + RF_X + i]);
+    SetEntPropVector(rag, Prop_Send, "m_vecRagdollOrigin", o);
+    TeleportEntity(rag, o, NULL_VECTOR, NULL_VECTOR);
+}
+static void SeatVictim(int v, int killTick)          // the client poses the body from the dead player's own position
+{
+    int t = killTick;
+    while (t > killTick - 20 && !Kc_HaveFrame(t, v)) t--;
+    if (!Kc_HaveFrame(t, v)) return;
+    float o[3], cur[3];
+    for (int i = 0; i < 3; i++) o[i] = view_as<float>(g_Rec[Base(t, v) + RF_X + i]);
+    GetClientAbsOrigin(v, cur);
+    if (GetVectorDistance(o, cur, true) > 1.0) TeleportEntity(v, o, NULL_VECTOR, view_as<float>({0.0, 0.0, 0.0}));
 }
 
 /* The killer died before the kill landed, so there are no eyes to follow. Hold their last position, turned to the victim. */
@@ -599,7 +661,7 @@ static void ShowWeapon(int v, KcView k, int b, bool moving)
     }
 }
 
-static int MakeCameraGun(int cam, int v)
+static int MakeCameraGun(int cam)
 {
     int g = CreateEntityByName("prop_dynamic_override");
     if (g == -1) return INVALID_ENT_REFERENCE;

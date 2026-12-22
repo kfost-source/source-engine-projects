@@ -31,17 +31,20 @@ GREY_LM = dict(ground=32, cliff=64)
 KEYS = 'ground plaza deck side lodge lodge_in lodge_floor diner diner_in diner_floor garage roof core_wall block cover step car pylon gate cliff pool'.split()
 
 
+FLOORS = {'terrazzo_lobby': (-624, -104, -416, 172), 'checker_kitchen': (-624, 172, -416, 308), 'carpet_orbit': (-624, 308, -416, 544), 'carpet_teal': (-416, 356, -176, 544), 'garage_floor': (176, -560, 440, -352)}
+
+
 def R(m, s=.25, lm=16, align='world', **k): return Tex(m if '/' in m else 'perihelion/' + m, s, lm, align, **k)
 
 
 if GREY:
     P = {k: Tex('perihelion/grey/' + k, 0.25, GREY_LM.get(k, 16), 'face' if k in ('car', 'pylon') else 'world') for k in KEYS}
-    P.update(paver=P['ground'], asphalt=P['ground'], yard=P['ground'], garden=P['ground'], cabin=P['block'], rock=P['cliff'])
+    P.update({k: P['ground'] for k in FLOORS}, paver=P['ground'], asphalt=P['ground'], yard=P['ground'], garden=P['ground'], cabin=P['block'], rock=P['cliff'])
 else:                                                     # lodge_*, diner* are resolved room by room in paint()
     P = dict(ground=R('sand', .5, 32), paver=R('paver_sand'), asphalt=R('asphalt', .5, 32), yard=R('concrete_warm', .25), garden=R('sand', .25), plaza=R('plaza_sunburst', .25), deck=R('terrazzo_deck'),
              side=R('concrete_warm'), lodge=R('stucco_teal', .5), diner=R('stucco_coral', .5), garage=R('corr_mustard'), roof=R('stucco_sand', .5, 32), core_wall=R('block_adobe'), block=R('block_plum'),
              cabin=R('stucco_pink', .5), cover=R('stucco_orange'), step=R('trim_cream'), car=R('rail_body', shift=(0, -86)), pylon=R('concrete_warm'), gate=R('gate'), cliff=R('nature/rockwall009b', .5, 32), rock=R('nature/rockwall009b', .4, 32),
-             pool=R('tile_pool'), **{k: R('_' + k) for k in ('lodge_in', 'lodge_floor', 'diner_in', 'diner_floor')})
+             pool=R('tile_pool'), **{k: R(k) for k in FLOORS}, **{k: R('_' + k) for k in ('lodge_in', 'lodge_floor', 'diner_in', 'diner_floor')})
 
 M = Map(skyname='perihelion', maxpropscreenwidth='-1', detailvbsp='detail.vbsp', detailmaterial='detail/detailsprites')
 
@@ -71,7 +74,7 @@ class Ground:
             b = j
             while all(g.get((q, b + 1)) == k and (q, b + 1) not in done for q in range(i, a + 1)): b += 1
             done |= {(p, q) for p in range(i, a + 1) for q in range(j, b + 1)}
-            out.append(box(xs[i], ys[j], BASE, xs[a + 1], ys[b + 1], k[0], mats(side, top=P[k[1]], bottom=NODRAW)))
+            out.append(box(xs[i], ys[j], BASE, xs[a + 1], ys[b + 1], k[0], mats(side if GREY or k[1] != 'ground' else P['rock'], top=P[k[1]], bottom=NODRAW)))
         return out
 
 
@@ -115,13 +118,15 @@ def beam(p0, p1, w, h, mat):
 
 
 def rail(x0, y0, x1, y1, z, h=38, mat=None):
+    if not GREY: mat = mat or R('tile_pool_wave' if z == DECK else 'stucco_mint' if x0 < 0 else 'stucco_orange', .5 if z != DECK else .125)
     M.detail(box(x0, y0, z, x1, y1, z + h, mat or P['side']))
+    if not GREY and h == 38: M.detail(box(x0 - 1, y0 - 1, z + h, x1 + 1, y1 + 1, z + h + 3, R('trim_cream')))
 
 
 KIND = {(-300, 80): 'ice', (-300, 118): 'vending', (-600, 520): 'bed', (-440, 530): 'drawers', (-350, 530): 'bed', (-596, 284): 'washer', (-440, 286): 'washer', (-436, 60): 'sofa', (-596, 230): 'bed', (-600, 500): 'bed',
         (-200, 520): 'drawers', (210, -455): 'toolchest', (400, -470): 'toolchest', (500, -420): 'counter', (480, -540): 'cabinet', (474, -300): 'crate', (490, -30): 'round', (150, 1090): 'stock', (-560, 1000): 'stock', (860, 1080): 'stock',
         (1250, 1050): 'stock', (-1330, 160): 'car', (-1250, -120): 'car', (-1200, 860): 'car', (-1400, -600): 'crate', (1420, 180): 'truck', (1540, -480): 'truck', (1220, -900): 'truck', (1250, 620): 'crate', (1600, -150): 'crate',
-        (-800, -1130): 'rock', (-150, -1120): 'rock', (520, -1140): 'rock', (620, -880): 'rock', (-1250, -870): 'rock', (-480, -870): 'rock', (100, -880): 'rock', (200, 560): 'lounger', (-60, 600): 'planter'}
+        (-800, -1130): 'rock', (-150, -1120): 'rock', (520, -1140): 'rock', (620, -880): 'rock', (-1250, -870): 'rock', (-480, -870): 'rock', (100, -880): 'rock', (200, 560): 'lounger', (860, 560): 'booth', (-820, -300): 'kiosk', (820, 285): 'kiosk', (-697, 222): 'screen', (-310, 205): 'screen', (697, -240): 'screen', (715, 192): 'screen', (657, 162): 'screen', (716, 354): 'booth', (560, -201): "screen", (660, -200): 'screen', (-706, -368): 'booth', (-715, -192): 'screen', (-60, 600): 'planter'}
 CARS = [('car001a_hatchback', 28), ('car002a', 24), ('car003a', 23), ('car004a', 25), ('car005a', 26)]
 PROPS = []
 
@@ -151,15 +156,21 @@ def cover(x, y, z, lx, ly, h, yaw=0, mat=None, kind=None):
             s = [B(-X, -Y, 0, X, Y, t, R('panel_walnut')), B(-X + 1, -Y + 1, t, X - 1, Y - 1, h, R('awning_orange', .125)), B(-X + 3, -Y + 3, h, -X + 14 if ax else X - 3, Y - 3 if ax else -Y + 14, h + 5, R('trim_cream'))]
         elif kind == 'sofa': s = [B(-X, -Y, 0, X - 10, Y, h * .5, R('vinyl_teal')), B(X - 10, -Y, 0, X, Y, h, R('vinyl_teal')), B(-X, -Y, h * .5, X - 10, -Y + 8, h * .75, R('trim_dark')), B(-X, Y - 8, h * .5, X - 10, Y, h * .75, R('trim_dark'))]
         elif kind in ('washer', 'drawers', 'toolchest', 'cabinet'):
+            base = R({'washer': 'trim_cream', 'drawers': 'stucco_orange', 'toolchest': 'stucco_coral', 'cabinet': 'stucco_mint'}[kind])
             w = {'washer': 28, 'drawers': 44, 'toolchest': 45, 'cabinet': 40}[kind]; ax = lx >= ly; n = max(1, round(max(lx, ly) / w)); s = []
             for i in range(n):
                 a, b = i / n, (i + 1) / n
-                q = B(-X + lx * a, -Y, 0, -X + lx * b, Y, h, R('trim_cream')) if ax else B(-X, -Y + ly * a, 0, X, -Y + ly * b, h, R('trim_cream'))
+                q = B(-X + lx * a, -Y, 0, -X + lx * b, Y, h, base) if ax else B(-X, -Y + ly * a, 0, X, -Y + ly * b, h, base)
                 s.append(fitted(q, 'perihelion/' + kind, keep=[(0, 0, 1), (0, 0, -1)] + ([(1, 0, 0), (-1, 0, 0)] if ax else [(0, 1, 0), (0, -1, 0)])))
         elif kind == 'counter': s = [B(-X + 2, -Y + 2, 0, X - 2, Y - 2, h - 4, R('chrome_band')), B(-X, -Y, h - 4, X, Y, h, R('trim_cream'))]
         elif kind == 'round': s = [cylinder(x, y, 36, z, z + 18, R('vinyl_red'), 12), cylinder(x, y, 18, z + 18, z + h + 8, R('trim_cream'), 12)]; yaw = 0
         elif kind == 'ice': s = [fitted(B(-X, -Y, 0, X, Y, h, R('chrome')), 'perihelion/sign_ice', (256, 256), [(0, 0, 1)])]
         elif kind == 'vending': s = [fitted(B(-X, -Y, 0, X, Y, h, R('vinyl_red')), 'perihelion/poster_sun', (256, 512), [(0, 0, 1), (0, 1, 0), (0, -1, 0)])]
+        elif kind == 'booth': s = [fitted(B(-X, -Y, 0, X, Y, h - 8, R('stucco_teal')), 'perihelion/poster_moon', (256, 512), [(0, 0, 1)]), B(-X - 3, -Y - 3, h - 8, X + 3, Y + 3, h, R('trim_orange'))]
+        elif kind == 'kiosk':
+            c = R('stucco_teal' if x < 0 else 'stucco_coral'); s = [B(-X, -Y, 0, X, Y, h - 12, c), B(-X - 6, -Y - 6, h - 12, X + 6, Y + 6, h - 4, R('trim_cream')), B(-X, -Y, h - 4, X, Y, h, R('trim_orange'))]
+            for sg in (-1, 1): q = B(-X + 5, sg * Y, 62, X - 5, sg * (Y + 1.5), 102, R('trim_dark')); s.append(fitted(q, 'perihelion/sign_stop', (512, 256), [(0, 0, 1), (0, 0, -1), (1, 0, 0), (-1, 0, 0)]))
+        elif kind == 'screen': tx, ty = (2, Y) if ly > lx else (X, 2); s = [B(-X, -Y, 0, X, Y, 10, R('trim_cream')), B(-tx, -ty, 10, tx, ty, h - 8, R('tile_pool_wave', .125)), B(-X, -Y, h - 8, X, Y, h, R('trim_cream'))]
         elif kind == 'lounger': s = [B(-X, -Y, 0, X, Y, 14, R('trim_cream')), B(-X + 2, -Y + 2, 14, X - 2, Y - 2, 20, R('awning_teal', .125)), B(-X, Y - 12, 14, X, Y, h, R('awning_teal', .125))]
         elif kind == 'rock':
             q = lambda a: [(x - X * a, y - Y * .5 * a), (x - X * .5 * a, y - Y * a), (x + X * .6 * a, y - Y * a), (x + X * a, y - Y * .4 * a), (x + X * a, y + Y * .6 * a), (x + X * .5 * a, y + Y * a), (x - X * .6 * a, y + Y * a), (x - X * a, y + Y * .4 * a)]
@@ -213,6 +224,8 @@ G.rect(-CX, -CY, CX, CY, 0, 'ground')
 # finishes: courtyard, forecourt, alley, gardens, ring sections
 G.rect(-400, -184, -160, 340, 0, 'paver'); G.rect(160, -336, 440, 184, 0, 'yard'); G.rect(-CX, -CY, CX, -400, 0, 'asphalt'); G.rect(640, -544, CX, 120, 0, 'yard'); G.rect(-CX, -120, -640, 544, 0, 'garden')
 G.rect(1032, -1300, RX, 1300, 0, 'asphalt'); G.rect(-300, 782, 1032, 1300, 0, 'yard'); G.rect(-1700, -520, -1032, 1300, 0, 'paver')
+for k, q in FLOORS.items(): G.rect(*q, 0, k)
+G.rect(456, -560, 624, -190, 0, 'checker_kitchen')
 # sunken plaza: centre plus two offset arms
 G.rect(-160, -400, 160, 400, PLAZA, 'plaza')
 G.rect(-640, -400, -160, -184, PLAZA, 'plaza')
@@ -350,7 +363,7 @@ def diner():
     rail(556, -440, 560, -346, FF); rail(556, -346, KX1 - 16, -342, FF)
     # garage: full height, loft along the south and east walls
     GX0, GX1 = 160, 440
-    M.add(wall('y', GX0, GX0 + 16, KY0, KY1, 0, UCEIL, mats(gw), [(-500, -420, FF + 30, FF + 96)]))
+    M.add(wall('y', GX0, GX0 + 16, KY0, KY1, 0, UCEIL, mats(gw), [(-552, -484, FF + 30, FF + 96)]))
     M.add(wall('x', KY1 - 16, KY1, GX0 + 16, GX1, 0, UCEIL, mats(gw),
                [(186, 292, 0, 116), (316, 422, 0, 116), (366, 430, FF, FF + DOOR)]))
     M.add(wall('x', KY0, KY0 + 16, GX0 + 16, GX1, 0, UCEIL, mats(gw), [(190, 290, 0, 104), (366, 430, 0, DOOR)]))
@@ -361,11 +374,11 @@ def diner():
     M.add(box(366, KY1, CEIL, KX0, -176, FF, fm)); rail(366, KY1, 370, -200, FF)
     # breakable shutter to the alley and the two-stage lift
     M.ent('func_breakable', solids=[box(190, KY0 + 4, 0, 290, KY0 + 12, 104, P['gate'] if GREY else R('shutter'))], targetname='ph_shutter', health='60', material='2', spawnflags='0')
-    lift = M.ent('func_door', solids=[box(302, -478, 1, 358, -400, 8, P['step'])], targetname='ph_lift', movedir='-90 0 0', speed='70', wait='4', lip='-121',
+    lift = M.ent('func_door', solids=[box(302, -478, 1, 358, -400, 8, P['step'] if GREY else R('hazard'))], targetname='ph_lift', movedir='-90 0 0', speed='70', wait='4', lip='-121',
                  spawnflags=str(1024 + 256), dmg='0', noise1='')
     # climbing crates by the lounge drop
     M.detail(ring(cx, cy, 80, 96, 0, 40, P['cover'] if GREY else mats(R('chrome_band'), top=R('vinyl_red')), 8, 150, 270))
-    cover(210, -455, 0, 48, 90, 48); cover(400, -470, 0, 40, 30, 40); cover(500, -420, 0, 40, 90, 38); cover(480, -540, FF, 40, 24, 48)
+    cover(210, -455, 0, 48, 90, 48); cover(400, -470, 0, 40, 30, 40); cover(500, -420, 0, 40, 90, 38); cover(480, -540, FF, 40, 24, 48); cover(560, -201, 0, 10, 62, 112)
     cover(474, -300, FF, 36, 60, 48); cover(cx, cy, FF, 70, 70, 30, 45)
     M.add(cylinder(cx, cy, DR + 8, ROOF, SKY, CLIP, 24, 0), box(GX0, KY0, ROOF, KX1, KY1, SKY, CLIP), box(KX0, KY1, ROOF, KX1, -128, SKY, CLIP))
     for x, y in ((540, -230), (500, -470), (cx, cy)): lamp(x, y, CEIL - 12, '220 236 255'); lamp(x, y, UCEIL - 14, '255 190 170')
@@ -412,17 +425,18 @@ def monorail():
 def open_areas():
     global FRAME_TEX; FRAME_TEX = 'trim_teal'
     # lodge courtyard and garage forecourt
+    cover(-310, 205, 0, 10, 90, 120)
     cover(-250, 230, 0, 96, 40, 40); cover(-250, -40, 0, 40, 110, 44); cover(-215, 90, 0, 40, 40, 44)
     cover(250, -240, 0, 110, 40, 44); cover(236, 40, 0, 40, 110, 44); cover(220, -90, 0, 36, 64, 60)
     rail(-168, 200, -160, 262, 0, 36); rail(-168, 20, -160, 140, 0, 36)
     rail(160, -300, 168, -200, 0, 36); rail(160, -140, 168, -20, 0, 36)
     # pool deck: cabanas break the long sightline, parapet towards the plaza
-    for x, y, d in ((170, 700, 1), (720, 650, 1), (470, 706, 1)):
-        M.detail(box(x - 56, y - 44, DECK, x - 50, y + 44, DECK + 96, P['block'] if GREY else R('breeze', .125)), box(x + 50, y - 44, DECK, x + 56, y + 44, DECK + 96, P['block'] if GREY else R('breeze', .125)),
+    for x, y, d in ((170, 700, 1), (740, 575, 1), (470, 706, 1)):
+        M.detail(box(x - 56, y - 44, DECK, x - 50, y + 44, DECK + 96, P['block'] if GREY else R('awning_teal' if x < 400 else 'awning_orange', .125)), box(x + 50, y - 44, DECK, x + 56, y + 44, DECK + 96, P['block'] if GREY else R('awning_teal' if x < 400 else 'awning_orange', .125)),
                  box(x - 60, y - 48, DECK + 96, x + 60, y + 48, DECK + 102, P['roof'] if GREY else R('awning_teal' if x < 400 else 'awning_orange')))
     rail(-90, 400, -8, 408, DECK, 36); rail(136, 400, 164, 408, DECK, 36); rail(252, 400, 300, 408, DECK, 36); rail(380, 400, 512, 408, DECK, 36); rail(640, 430, 750, 438, DECK, 36)
-    cover(-60, 600, DECK, 40, 90, 44); cover(200, 560, DECK, 40, 60, 40); cover(860, 560, DECK, 60, 40, 44)
-    cover(900, 690, DECK, 60, 60, 56)
+    cover(-60, 600, DECK, 40, 90, 44); cover(200, 560, DECK, 40, 60, 40); cover(860, 560, DECK, 60, 44, 104)
+    cover(900, 690, DECK, 60, 60, 40)
     # service alley
     b = mats(P['block'], top=P['roof'])
     M.add(box(-120, -576, 0, 160, -400, 168, b), box(-700, -CY, 0, -280, -576, 168, b))
@@ -430,23 +444,26 @@ def open_areas():
     M.add(wall('x', -432, -400, -640, -160, 0, 120, b, [(-280, -160, 0, 120), (-520, -400, 0, 120)]))
     M.add(box(-120, -576, 168, 160, -400, SKY, CLIP), box(-700, -CY, 168, -280, -576, SKY, CLIP))
     cover(60, -716, 0, 64, 48, 56); cover(-60, -610, 0, 48, 48, 44)
-    cover(-340, -470, 0, 48, 40, 48); cover(-620, -548, 0, 64, 40, 48); cover(-860, -520, 0, 56, 56, 56); cover(500, -700, 0, 64, 64, 56)
+    cover(-340, -470, 0, 48, 40, 48); cover(-620, -548, 0, 64, 40, 48); cover(-860, -520, 0, 56, 56, 56); cover(-860, -520, 56, 56, 56, 56); cover(-780, -565, 0, 56, 112, 56); cover(-780, -565, 56, 56, 112, 56); cover(500, -700, 0, 64, 64, 56)
     # aprons
-    cover(-820, -300, 0, 90, 40, 48, 25); cover(820, 260, 0, 90, 40, 48, 25)
+    cover(-820, -300, 0, 90, 70, 128, 25); cover(820, 285, 0, 90, 70, 128, 25)
 
 
 def spawn_areas():
     global FRAME_TEX; FRAME_TEX = 'trim_cream'
     cw = P['core_wall']
     # cactus garden
-    M.add(wall('x', -136, -120, -CX, -640, 0, 184, cw, [(-770, -660, 0, 184)]))
-    M.add(wall('x', 544, 560, -CX, -640, 0, 184, cw, [(-960, -800, 0, 184)]))
+    M.add(wall('x', -136, -120, -CX, -640, 0, 184, cw, [(-770, -660, 0, 108)]))
+    M.add(wall('x', 544, 560, -CX, -640, 0, 184, cw, [(-960, -800, 0, 108)]))
     M.detail(box(-1000, 60, 140, -800, 420, 146, P['roof'] if GREY else R('awning_teal')), [box(x - 4, y - 4, 0, x + 4, y + 4, 140, P['side']) for x in (-804,) for y in (66, 414)])
+    cover(-697, 222, 0, 10, 124, 124)                        # screens the laundry door: its two doors line up with the diner
     cover(-690, 420, 0, 50, 50, 36); cover(-690, 60, 0, 50, 90, 36)
     # delivery yard
-    M.add(wall('x', 120, 136, 640, CX, 0, 184, cw, [(660, 770, 0, 184)]))
-    M.add(wall('x', -560, -544, 640, CX, 0, 184, cw, [(800, 960, 0, 184)]))
+    M.add(wall('x', 120, 136, 640, CX, 0, 184, cw, [(660, 770, 0, 108)]))
+    M.add(wall('x', -560, -544, 640, CX, 0, 184, cw, [(800, 960, 0, 108)]))
     M.detail(box(800, -420, 140, 1000, -60, 146, P['roof'] if GREY else R('awning_red')), [box(804 - 4, y - 4, 0, 804 + 4, y + 4, 140, P['side']) for y in (-414, -66)])
+    cover(697, -240, 0, 10, 124, 120); cover(660, -200, 0, 40, 8, 112); cover(-706, -368, 0, 40, 40, 128); cover(715, 192, 0, 124, 10, 112); cover(657, 162, 0, 10, 52, 112); cover(716, 354, 0, 40, 40, 128); cover(-715, -192, 0, 124, 10, 112)
+    M.add(box(632, 56, 0, 656, 136, 184, cw))                 # closes the sliver between the round wall and the yard
     cover(700, -440, 0, 64, 64, 64); cover(700, -20, 0, 64, 48, 48)
 
 
@@ -489,7 +506,7 @@ def boundary():
             return t
         def rough(x, y, z):
             u = max(0, min(1, z / 384)); n = .65 * noise(x / 210, y / 210, z / 120) + .35 * noise(x / 80, y / 80, z / 60)
-            return 0 if u >= 1 else (6 + 74 * n + 22 * (.5 + .5 * math.sin(z / 26))) * (1 - u ** 3)
+            k = max(0, min(1, (z - 90) / 90)); return 0 if u >= 1 else (3 + (17 + 62 * k) * n + (5 + 18 * k) * (.5 + .5 * math.sin(z / 26))) * (1 - u ** 3)
         def panel(x0, y0, x1, y1, face):                      # one displaced side of a slab; the rest is hidden
             bx = box(x0, y0, 0, x1, y1, 384, NODRAW)
             for q in bx.faces:
@@ -578,7 +595,7 @@ HARD = [('Monorail', 0, 0, PLAZA), ('Diner', DC[0], DC[1], 0), ('Pool deck', 60,
 def entities():
     for cls, L in (('info_player_terrorist', START_T), ('info_player_counterterrorist', START_CT)):
         for x, y, a in L: M.ent(cls, (x, y, 2), (0, a, 0))
-    M.ent('light_environment', (0, 0, 700), (0, 215, 0), pitch='-27', _light='255 190 122 760', _ambient='132 150 196 210',
+    M.ent('light_environment', (0, 0, 700), (0, 215, 0), pitch='-27', _light='255 190 122 760', _ambient='150 160 200 290',
           _lightHDR='-1 -1 -1 1', _lightscaleHDR='1', _ambientHDR='-1 -1 -1 1', _AmbientScaleHDR='1', SunSpreadAngle='2')
     M.ent('shadow_control', (0, 0, 690), (24, 215, 0), color='92 88 104', distance='90')
     M.ent('env_tonemap_controller', (0, 0, 680), targetname='tonemap')
@@ -609,7 +626,7 @@ def spawn_config(path):
     return n
 
 
-M.add(G.build(P['side']))
+M.add(G.build(P['side'] if GREY else R('block_rose')))
 for f in (plaza_steps, lodge, diner, monorail, open_areas, spawn_areas, boundary, ring_areas, entities): f()
 if not GREY:
     sys.modules['generate'] = sys.modules[__name__]

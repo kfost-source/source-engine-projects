@@ -20,7 +20,7 @@ def shade(im, noise, k):                                            # multiply b
     return ImageChops.overlay(im, Image.merge('RGB', (g, g, g)))
 def base(c, n=512, big=.35, mid=.25, fine=.5, seed=1):
     im = Image.new('RGB', (n, n), C[c] if isinstance(c, str) else c)
-    return shade(shade(shade(im, cloud(n, 4, seed), big), cloud(n, 24, seed + 1), mid), grain(n, 26), fine)
+    return shade(shade(shade(im, cloud(n, 4, seed), big * .42), cloud(n, 24, seed + 1), mid * .5), grain(n, 26), fine)
 def fade(im, seed, c='cream', cells=9, lo=165, amt=.55):            # sun-bleached patches
     m = cloud(im.width, cells, seed).point([0 if i < lo else int(min(255, (i - lo) * 4) * amt) for i in range(256)])
     return Image.composite(Image.new('RGB', im.size, C[c]), im, m)
@@ -45,9 +45,9 @@ def wrap(n, fn, *xy):                                               # draw a mot
 
 # ---- painted walls
 for n, c, s in (('stucco_teal', 'teal', 11), ('stucco_cream', 'cream', 12), ('stucco_coral', 'coral', 13), ('stucco_pink', 'pink', 14), ('stucco_mustard', 'mustard', 15), ('stucco_mint', 'mint', 16), ('stucco_plum', 'plum', 17), ('stucco_sand', 'sand', 18), ('stucco_orange', 'orange', 19)):
-    save(n, dirt(fade(base(c, seed=s), s + 40, amt=.35), s + 60, amt=.22), 'plaster')
+    save(n, dirt(fade(base(c, seed=s), s + 40, lo=185, amt=.25), s + 60, amt=.12), 'plaster')
 def blockwall(c, s, w=128, h=64):
-    im = dirt(fade(base(c, seed=s), s + 1, amt=.4), s + 2, amt=.3); d = ImageDraw.Draw(im, 'RGBA')
+    im = dirt(fade(base(c, seed=s), s + 1, lo=185, amt=.22), s + 2, amt=.14); d = ImageDraw.Draw(im, 'RGBA')
     for r in range(512 // h):
         d.line((0, r * h, 512, r * h), fill=(40, 25, 25, 90), width=3); d.line((0, r * h + 3, 512, r * h + 3), fill=(255, 250, 235, 60), width=2)
         for k in range(512 // w + 1): x = k * w + (w // 2 if r % 2 else 0); d.line((x, r * h, x, r * h + h), fill=(40, 25, 25, 80), width=3)
@@ -107,8 +107,8 @@ for k in range(0, 512, 64):
     d.line((k, 0, k, 512), fill=(35, 18, 10, 220), width=5); d.line((k + 4, 0, k + 4, 512), fill=(220, 170, 120, 70), width=2)
 save('panel_walnut', im, 'wood_panel')
 # ---- ground
-im = dirt(base('sand', big=.45, mid=.4, fine=.8, seed=71), 72, 'rust', .35, 5); save('sand', im, 'sand')
-im = base((118, 108, 112), big=.4, mid=.35, fine=1.0, seed=73); im = fade(im, 74, 'sand', 6, 150, .6); save('asphalt', im, 'concrete')
+im = dirt(base('sand', big=.45, mid=.4, fine=.8, seed=71), 72, 'rust', .35, 5); im = shade(im, grain(512, 50), .5); save('sand', im, 'sand')
+im = base((118, 108, 112), big=.4, mid=.35, fine=1.0, seed=73); im = shade(fade(im, 74, 'sand', 9, 185, .3), grain(512, 60), .5); save('asphalt', im, 'concrete')
 im = base('cream', 1024, .3, .25, .5, 75); d = ImageDraw.Draw(im)
 for a in range(2):
     for b in range(2):
@@ -122,8 +122,8 @@ im = base('sand', big=.3, mid=.3, fine=.6, seed=78); d = ImageDraw.Draw(im, 'RGB
 for k in range(0, 512, 128): d.line((k, 0, k, 512), fill=(110, 80, 60, 150), width=5); d.line((0, k, 512, k), fill=(110, 80, 60, 150), width=5)
 save('paver_sand', im, 'concrete')
 im = base((176, 160, 150), big=.35, mid=.3, fine=.7, seed=79); d = ImageDraw.Draw(im, 'RGBA')
-d.line((0, 0, 512, 0), fill=(80, 70, 70, 160), width=6); d.line((0, 0, 0, 512), fill=(80, 70, 70, 160), width=6); save('concrete_warm', dirt(im, 80, 'dark', .3), 'concrete')
-im = base((150, 146, 150), big=.35, mid=.35, fine=.7, seed=81); im = dirt(im, 82, 'dark', .8, 4); save('garage_floor', im, 'concrete', **shiny(.05))
+d.line((0, 0, 512, 0), fill=(80, 70, 70, 160), width=6); d.line((0, 0, 0, 512), fill=(80, 70, 70, 160), width=6); save('concrete_warm', dirt(im, 80, 'brown', .14), 'concrete')
+im = base((150, 146, 150), big=.35, mid=.35, fine=.7, seed=81); im = dirt(im, 82, 'dark', .45, 4); save('garage_floor', im, 'concrete', **shiny(.05))
 # ---- metal, vinyl, cloth
 def corr(c, s, k=32):
     im = base(c, big=.25, mid=.2, fine=.3, seed=s); g = Image.new('L', (512, 512)); d = ImageDraw.Draw(g)

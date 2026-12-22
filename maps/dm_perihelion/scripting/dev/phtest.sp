@@ -22,6 +22,7 @@ public void OnPluginStart()
     RegServerCmd("pt_slay", Cmd_Slay, "the human dies to world damage");
     RegServerCmd("pt_cam", Cmd_Cam, "pt_cam x y z pitch yaw: put the human's free camera there");
     RegServerCmd("pt_panels", Cmd_Panels, "close all client menus");
+    RegServerCmd("pt_los", Cmd_Los, "pt_los <viewers file> <targets file> <out file>: bullet lines between two point lists (files in the SourceMod data folder)");
     RegServerCmd("pt_give", Cmd_Give, "pt_give <userid> <weapon>");
 }
 int Human() { for (int i = 1; i <= MaxClients; i++) if (IsClientInGame(i) && !IsFakeClient(i)) return i; return 0; }
@@ -145,4 +146,20 @@ public Action OnPlayerRunCmd(int c, int &buttons, int &impulse, float vel[3], fl
         if (RoundToFloor(GetGameTime() * 20.0) % 2 == 0) buttons |= IN_ATTACK;
     }
     return Plugin_Changed;
+}
+
+static int ReadPoints(const char[] name, ArrayList l)
+{
+    char p[PLATFORM_MAX_PATH], b[64], q[3][16]; BuildPath(Path_SM, p, sizeof(p), "data/%s", name); File f = OpenFile(p, "r"); if (f == null) return 0;
+    while (f.ReadLine(b, sizeof(b))) { if (ExplodeString(b, " ", q, 3, 16) < 3) continue; float v[3]; for (int i = 0; i < 3; i++) v[i] = StringToFloat(q[i]); l.PushArray(v); }
+    delete f; return l.Length;
+}
+public bool Tr_WorldOnly(int e, int mask) { return e == 0 || e > MaxClients; }
+public Action Cmd_Los(int a)                                          // writes "viewer target" index pairs that see each other
+{
+    char x[3][64]; for (int i = 0; i < 3; i++) GetCmdArg(i + 1, x[i], 64);
+    ArrayList A = new ArrayList(3), B = new ArrayList(3); int n = ReadPoints(x[0], A), m = ReadPoints(x[1], B), hits;
+    char p[PLATFORM_MAX_PATH]; BuildPath(Path_SM, p, sizeof(p), "data/%s", x[2]); File o = OpenFile(p, "w"); float s[3], t[3], t0 = GetEngineTime();
+    for (int i = 0; i < n; i++) { A.GetArray(i, s); for (int j = 0; j < m; j++) { B.GetArray(j, t); TR_TraceRayFilter(s, t, MASK_SHOT, RayType_EndPoint, Tr_WorldOnly); if (!TR_DidHit()) { hits++; o.WriteLine("%d %d", i, j); } } }
+    delete o; delete A; delete B; PrintToServer("los %d x %d = %d lines, %d open, %.0f ms", n, m, n * m, hits, (GetEngineTime() - t0) * 1000.0); return Plugin_Handled;
 }

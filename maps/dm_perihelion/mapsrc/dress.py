@@ -140,6 +140,7 @@ def facades():
     for s in (3, 4, 7, 8, 9):
         a0, a1 = s * 15 + 1, s * 15 + 14
         M.detail(ring(cx, cy, 132, 156, 0, 17, R('vinyl_red', .125), 1, a0, a1), ring(cx, cy, 156, 163, 0, 34, R('vinyl_red', .125), 1, a0, a1))
+    M.detail(cylinder(cx, cy, DR - 12, -1, 1, mats(R('trim_dark'), top=R('checker_diner')), 24, 0))
     for i in range(5): t = math.radians(160 + 25 * i); prop('props/cs_militia/barstool01', cx + 110 * math.cos(t), cy + 110 * math.sin(t), 0)
     # laundry folding table is a prop shelf; kitchen, lounge and rooms
     for a in (('props/cs_militia/stove01', 612, -520, 18, 180, 1), ('props_wasteland/kitchen_shelf002a', 612, -470, 0, 180, 0), ('props/cs_office/microwave', 500, -400, 38, 0, 0), ('props/cs_office/tv_plasma', -622, 90, FF + 48, 0, 0),
@@ -154,7 +155,7 @@ def facades():
 
 
 def lights():
-    for x, y, z, c, p in ((-360, 120, 112, '255 214 160', 90), (-360, 300, 112, '255 214 160', 90), (-240, 300, 112, '255 214 160', 90), (400, -250, 112, '255 170 120', 90), (170, 700, DECK + 88, '255 220 170', 50), (470, 706, DECK + 88, '255 220 170', 50), (720, 650, DECK + 88, '255 220 170', 50),
+    for x, y, z, c, p in ((-360, 120, 112, '255 214 160', 90), (-360, 300, 112, '255 214 160', 90), (-240, 300, 112, '255 214 160', 90), (400, -250, 112, '255 170 120', 90), (170, 700, DECK + 88, '255 220 170', 50), (470, 706, DECK + 88, '255 220 170', 50), (740, 575, DECK + 88, '255 220 170', 50),
                           (-520, -150, 112, '255 214 160', 80), (150, 1100, 200, '225 240 255', 220), (-100, 1100, 200, '225 240 255', 180), (-900, 240, 130, '190 255 230', 60), (900, -240, 130, '255 190 150', 60)):
         M.ent('light', (x, y, z), _light=f'{c} {p}', _fifty_percent_distance='120', _zero_percent_distance='340')
     f = rotate([], CAR_POS, CAR_ANG[1], CAR_ANG[0], CAR_ANG[2])[1]
@@ -174,7 +175,7 @@ def finale():
     for sy in (-34, 34):
         M.ent('point_spotlight', (x + 254, y + sy, z + 30), (8, 0, 0), targetname='ph_car_beam', parentname='ph_car_moving', SpotlightLength='900', SpotlightWidth='70', rendercolor='255 236 190', renderamt='255', spawnflags='2', HDRColorScale='.7')
     M.ent('light_dynamic', (x + 250, y, z + 40), (10, 0, 0), targetname='ph_car_light', parentname='ph_car_moving', _light='255 230 180 400', brightness='5', distance='1100', _cone='34', _inner_cone='20', spotlight_radius='420', pitch='-10', spawnflags='1', style='0')
-    M.ent('info_target', CAR_POS, CAR_ANG, targetname='ph_car_rest'); M.ent('info_target', (0, 0, 354), (0, CAR_ANG[1], 0), targetname='ph_car_rail'); M.ent('info_target', (-600, -350, 40), (0, 30, 0), targetname='ph_finale_cam')
+    M.ent('info_target', CAR_POS, CAR_ANG, targetname='ph_car_rest'); M.ent('info_target', (0, 0, 354), (0, CAR_ANG[1], 0), targetname='ph_car_rail'); M.ent('info_target', (690, 300, 236), (0, 205, 0), targetname='ph_finale_cam')
     M.ent('logic_relay', (0, 0, 320), targetname='ph_finale', outputs=[('OnTrigger', 'ph_car_beam,LightOn,,1.6,-1'), ('OnTrigger', 'ph_car_light,TurnOn,,1.6,-1')])
 
 

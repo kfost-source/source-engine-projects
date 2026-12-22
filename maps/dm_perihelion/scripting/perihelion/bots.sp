@@ -51,6 +51,7 @@ void Bots_Think()
     for (int c = 1; c <= MaxClients; c++) {
         if (!IsClientInGame(c) || !IsFakeClient(c) || !IsPlayerAlive(c)) continue;
         float p[3]; GetClientAbsOrigin(c, p);
+        if (g_State == ST_END || g_State == ST_RESTART) { g_BotPos[c] = p; g_BotStill[c] = now; continue; }     // frozen on purpose
         bool busy = Bot_Attacking(c);
         if (busy || GetVectorDistance(p, g_BotPos[c]) > 40.0) { g_BotPos[c] = p; g_BotStill[c] = now; }
         float still = now - g_BotStill[c];

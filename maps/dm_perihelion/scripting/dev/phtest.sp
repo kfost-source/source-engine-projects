@@ -29,8 +29,40 @@ public void OnPluginStart()
     RegServerCmd("pt_admin", Cmd_Admin, "pt_admin: give the human admin rights until they leave");
     RegServerCmd("pt_trace", Cmd_Trace, "pt_trace <ticks>: log the inputs of one roaming bot");
     RegServerCmd("pt_habits", Cmd_Habits, "pt_habits: how the bots have been moving since the last call");
+    RegServerCmd("pt_link", Cmd_Link, "pt_link <file> <out>: can a player get from a to b? Lines of ax ay az bx by bz; 2 walking or dropping, 1 with a jump, 0 no");
+    RegServerCmd("pt_swap", Cmd_Swap, "pt_swap: every bot changes sides, for telling the map's balance from the bots' own");
     RegServerCmd("pt_give", Cmd_Give, "pt_give <userid> <weapon>");
 }
+public bool Tr_NoPlayers(int e, int m)                               // what bots can shoot out, open or push aside does not count
+{
+    if (e == 0) return true; if (e <= MaxClients) return false;
+    char n[32]; GetEntityClassname(e, n, sizeof(n)); return StrContains(n, "breakable") == -1 && StrContains(n, "door") == -1 && StrContains(n, "prop_physics") == -1;
+}
+/* Across the edge between two nav areas: level at the height of a (or of b when climbing), first on foot over steps, then with a crouched jump, and down to the floor. */
+public Action Cmd_Link(int a)
+{
+    char x[2][64], l[128], q[6][16], p[PLATFORM_MAX_PATH]; for (int i = 0; i < 2; i++) GetCmdArg(i + 1, x[i], 64);
+    BuildPath(Path_SM, p, sizeof(p), "data/%s", x[0]); File f = OpenFile(p, "r"); if (f == null) { PrintToServer("no %s", p); return Plugin_Handled; }
+    BuildPath(Path_SM, p, sizeof(p), "data/%s", x[1]); File o = OpenFile(p, "w");
+    float lo[3] = {-15.0, -15.0, 0.0}, up[3] = {15.0, 15.0, 71.0}, low[3] = {15.0, 15.0, 53.0};
+    while (f.ReadLine(l, sizeof(l))) {
+        if (ExplodeString(l, " ", q, 6, 16) < 6) continue;
+        float s[3], e[3]; for (int i = 0; i < 3; i++) { s[i] = StringToFloat(q[i]); e[i] = StringToFloat(q[i + 3]); }
+        float u[3], g[3]; u = s; u[2] += 34.0; g = s; g[2] -= 20.0; TR_TraceHullFilter(u, g, lo, low, MASK_PLAYERSOLID, Tr_NoPlayers); if (!TR_StartSolid()) { TR_GetEndPosition(s); s[2] += 0.5; }      // the floor itself, also on a slope
+        int r = 0; float got = 9999.0, bz = e[2], top = s[2];
+        for (int m = 0; m < 4 && !r; m++) {                               // upright over a step, crouched over a step, crouched flat, then the jump
+            int k = m > 0 ? 1 : 0; float h = m == 3 ? 60.0 : m == 2 ? 3.0 : 19.0; if (bz > top + h) continue;
+            float b[3], c[3]; b = s; b[2] = top + h; c = e; c[2] = top + h;
+            TR_TraceHullFilter(s, b, lo, k ? low : up, MASK_PLAYERSOLID, Tr_NoPlayers); if (TR_DidHit() && TR_GetFraction() < 0.98 && m < 3) continue;
+            TR_GetEndPosition(b); c[2] = b[2]; TR_TraceHullFilter(b, c, lo, k ? low : up, MASK_PLAYERSOLID, Tr_NoPlayers); if (TR_DidHit()) continue;
+            b = c; b[2] = bz - 200.0; TR_TraceHullFilter(c, b, lo, k ? low : up, MASK_PLAYERSOLID, Tr_NoPlayers); TR_GetEndPosition(b); got = b[2];
+            if (FloatAbs(got - bz) < 26.0) r = m == 3 ? 1 : 2;
+        }
+        o.WriteLine("%d %.0f", r, got);
+    }
+    delete f; delete o; PrintToServer("links checked"); return Plugin_Handled;
+}
+public Action Cmd_Swap(int a) { int n; for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c) && IsFakeClient(c) && GetClientTeam(c) > 1) { CS_SwitchTeam(c, 5 - GetClientTeam(c)); n++; } PrintToServer("swapped %d", n); return Plugin_Handled; }
 int Human() { for (int i = 1; i <= MaxClients; i++) if (IsClientInGame(i) && !IsFakeClient(i)) return i; return 0; }
 void Equip(int c, const char[] w)
 {

@@ -4,7 +4,7 @@ navstat.py file.nav            report
 As a module: load(path) -> {id: Area}, path_time(areas, a, b)"""
 import heapq, math, struct, sys
 class Area:
-    __slots__ = ('id', 'flags', 'x0', 'y0', 'z', 'x1', 'y1', 'z1', 'ne', 'sw', 'con', 'spots', 'lad')
+    __slots__ = ('id', 'flags', 'x0', 'y0', 'z', 'x1', 'y1', 'z1', 'ne', 'sw', 'con', 'dirs', 'at', 'spots', 'lad')
     def c(s): return ((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z + s.z1 + s.ne + s.sw) / 4)
     def zat(s, x, y):
         u = (x - s.x0) / max(1e-6, s.x1 - s.x0); v = (y - s.y0) / max(1e-6, s.y1 - s.y0)
@@ -21,9 +21,10 @@ def load(p, info=None):
     n = r('I'); A = {}
     for _ in range(n):
         a = Area(); a.id = r('I'); a.flags = r('B') if ver <= 8 else r('H') if ver < 13 else r('I')
-        a.x0, a.y0, a.z, a.x1, a.y1, a.z1, a.ne, a.sw = r('8f'); a.con = []
-        for _ in range(4):
-            for _ in range(r('I')): a.con.append(r('I'))
+        a.x0, a.y0, a.z, a.x1, a.y1, a.z1, a.ne, a.sw = r('8f'); a.con = []; a.dirs = []; a.at = []      # dirs: 0 north (-y), 1 east (+x), 2 south (+y), 3 west (-x); at: where the count and the link sit in the file
+        for d in range(4):
+            o = r.o
+            for _ in range(r('I')): a.at.append((o, r.o)); a.con.append(r('I')); a.dirs.append(d)
         a.spots = []
         for _ in range(r('B')): q = r('I3fB'); a.spots.append(q[1:])
         if ver < 15: k = r('B'); r.o += 14 * k

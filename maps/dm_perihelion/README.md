@@ -6,7 +6,7 @@ A faded space-age roadside stop at golden hour: the Perihelion motor lodge and t
 Continuous play with 3 second respawns, a killcam from the killer's own view, a loadout menu, bots that never stop playing, and three modes: Team Deathmatch, Domination and Hardpoint.
 Players need nothing but the map, which the server sends them. Nothing on the client is changed.
 
-> **In development.** The layout, finish, plugin and bots are playable and under test. The final light compile, baked reflections, the long 50-bot runs and the full test record are not done yet, so expect changes.
+> **In testing.** The map has its final light and reflections, and the plugin, modes and bots are complete. The last checks with a real player are still being worked through: `docs/TESTING.md` shows what has been measured and what has not.
 
 ## Quick start
 
@@ -71,6 +71,8 @@ The game's own bots still find their way, see, aim and shoot. A layer on top (`s
 
 Not changed: how their aim travels to a target, which is still the way Counter-Strike: Source bots turn and track. They don't learn from earlier matches either.
 
+**Difficulty and even teams.** Each difficulty has its own 64 bots (`configs/perihelion_bots.db`) who differ only a little in skill. Changing `ph_bot_difficulty` replaces the bots that are playing. After every match the plugin compares kills and deaths and trades a few bots between the teams, so one side doesn't win all evening. People are counted but never moved.
+
 ## Spawn and zone editor
 
 Give yourself admin rights with the *config* flag, join a team and type `ph_edit` in the console. Stand where the point should be, look the way players should face, and pick an entry: add a core, ring or team start point, place or resize a Domination zone or a Hardpoint, remove the nearest point, or save.
@@ -91,6 +93,7 @@ Saving writes `addons/sourcemod/configs/perihelion/<map>.cfg`. For this map `map
 | `ph_intermission` | 16 | Seconds between matches, with the vote and the monorail finale. |
 | `ph_bots` | 0 | Bots to keep on the server, 0 to 50. |
 | `ph_bot_difficulty` | 2 | 0 easy, 1 normal, 2 hard, 3 expert. |
+| `ph_bot_even` | 1 | 1: trade bots between the teams after each match so both are about equally strong. |
 | `ph_bot_fill` | 0 | 1: ph_bots counts everyone, so bots leave as humans join. |
 | `ph_bot_objective` | 0.7 | Share of bots that go for the zones in objective modes. |
 | `ph_bot_idle` | 4.0 | Seconds a bot may stand still out of combat before it is sent somewhere. |
@@ -115,6 +118,17 @@ Saving writes `addons/sourcemod/configs/perihelion/<map>.cfg`. For this map `map
 | `ph_spawn_traces` | 160 | Line of sight traces the spawn picker may use per tick. |
 | `ph_stats` | 0 | Write spawn, death and position telemetry to logs/ph_stats_<port>.csv. |
 | `ph_zone_large` | 1.35 | Zone radius multiplier in the large layout. |
+
+## Known limitations
+
+* **Stuck bots are moved.** A bot that gets nowhere for 9 seconds is put at another spawn point. In a 50-bot match that happens about once every one to two minutes over the whole server, most often at the diner yard's exit.
+* **The outer lanes are 4 seconds apart**, not 2: the plaza lies between them. Everything else is within 2 seconds of the next lane.
+* **A few thin sightlines are longer than 1,500 units**, the longest about 2,100.
+* **The screen can hitch when a match changes**, because all 50 players are placed in one step (about 0.2 to 0.4 seconds on the test machine).
+* **Bots aim like Counter-Strike: Source bots.** Only their movement and decisions are changed.
+* **In the ordinary game, without the mod,** bots are the stock ones, and there is no killcam, mode choice or outer ring.
+* **32-bit server only.** See *Installing on a server*.
+* **On the same computer, join by the network address,** not `127.0.0.1`.
 
 ## How it is made
 

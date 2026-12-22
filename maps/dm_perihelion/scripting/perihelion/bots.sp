@@ -1,7 +1,9 @@
 /* Bots: count, difficulty, fill mode, objective play, and recovery of stuck or idle ones. */
-ConVar cvBots, cvBotSkill, cvBotFill, cvBotObjective, cvBotIdle;
+ConVar cvBots, cvBotSkill, cvBotFill, cvBotObjective, cvBotIdle, cvBotEven;
+float g_Form[MAXPLAYERS + 1];                                          // kills minus deaths per minute, smoothed over matches
 Handle g_hMoveTo, g_hHunt, g_hAttacking;
 float g_BotPos[MAXPLAYERS + 1][3], g_BotStill[MAXPLAYERS + 1], g_BotNextGoal[MAXPLAYERS + 1];
+float g_StayPos[MAXPLAYERS + 1][3], g_StayAt[MAXPLAYERS + 1], g_Commit[MAXPLAYERS + 1];     // the same few steps of ground, however it shuffles about on them
 bool g_PatOwn;                                                         // the map config has its own patrol list
 int g_FreeTry[MAXPLAYERS + 1]; float g_PrgPos[MAXPLAYERS + 1][3], g_PrgAt[MAXPLAYERS + 1], g_FreeUntil[MAXPLAYERS + 1], g_FreeNext[MAXPLAYERS + 1], g_FreeYaw[MAXPLAYERS + 1];             // walking clear of whatever it was stuck on
 int g_BotFreed, g_BotIdle, g_BotRelocated; ConVar g_hBotStop;
@@ -15,7 +17,8 @@ void Bots_Init()
     cvBotObjective = CreateConVar("ph_bot_objective", "0.7", "Share of bots that go for the zones in objective modes.", 0, true, 0.0, true, 1.0);
     g_hBotStop = FindConVar("bot_stop");
     cvBotIdle = CreateConVar("ph_bot_idle", "4.0", "Seconds a bot may stand still out of combat before it is sent somewhere.", 0, true, 2.0);
-    cvBots.AddChangeHook(Bots_Changed); cvBotSkill.AddChangeHook(Bots_Changed); cvBotFill.AddChangeHook(Bots_Changed);
+    cvBotEven = CreateConVar("ph_bot_even", "1", "1: trade bots between the teams after each match so both are about equally strong.", 0, true, 0.0, true, 1.0);
+    cvBots.AddChangeHook(Bots_Changed); cvBotSkill.AddChangeHook(Bots_SkillChanged); cvBotFill.AddChangeHook(Bots_Changed);
     RegAdminCmd("ph_setbots", Cmd_SetBots, ADMFLAG_CONFIG, "ph_setbots <0-50> [difficulty 0-3] [fill 0|1]");
     GameData gd = new GameData("perihelion.games");
     if (gd == null) SetFailState("gamedata/perihelion.games.txt is missing");
@@ -28,6 +31,12 @@ void Bots_Init()
     if (g_hMoveTo == null || g_hHunt == null || g_hAttacking == null) LogError("bot functions not found in this build: bots will not play objectives");
 }
 public void Bots_Changed(ConVar c, const char[] a, const char[] b) { Bots_Apply(); }
+/* A bot keeps the skill it joined with, so the ones already here are replaced; the quota brings the new ones in. */
+public void Bots_SkillChanged(ConVar c, const char[] a, const char[] b)
+{
+    Bots_Apply(); if (StringToInt(a) == StringToInt(b)) return;
+    for (int i = 1; i <= MaxClients; i++) if (IsClientInGame(i) && IsFakeClient(i)) KickClient(i, "difficulty changed");
+}
 public Action Cmd_SetBots(int c, int a)
 {
     if (a < 1) { ReplyToCommand(c, "ph_setbots <0-50> [difficulty 0-3] [fill 0|1]"); return Plugin_Handled; }
@@ -63,7 +72,7 @@ void Bots_CloseRing(bool closed)
 }
 bool Bot_Attacking(int c) { return g_hAttacking != null && SDKCall(g_hAttacking, c); }
 void Bot_Go(int c, const float p[3]) { Human_Go(c, p); if (g_hMoveTo != null) SDKCall(g_hMoveTo, c, p, 1); }
-void Bots_Spawned(int c) { GetClientAbsOrigin(c, g_BotPos[c]); g_BotStill[c] = GetGameTime(); g_BotNextGoal[c] = GetGameTime() + 0.2; g_FreeUntil[c] = g_FreeNext[c] = 0.0; g_PrgPos[c] = g_BotPos[c]; g_PrgAt[c] = GetGameTime() + 1.0; Human_Spawned(c); }
+void Bots_Spawned(int c) { GetClientAbsOrigin(c, g_BotPos[c]); g_BotStill[c] = g_StayAt[c] = GetGameTime(); g_StayPos[c] = g_BotPos[c]; g_Commit[c] = 0.0; g_BotNextGoal[c] = GetGameTime() + 0.2; g_FreeUntil[c] = g_FreeNext[c] = 0.0; g_PrgPos[c] = g_BotPos[c]; g_PrgAt[c] = GetGameTime() + 1.0; Human_Spawned(c); }
 
 /* Keeps the sides even: moves one bot a second from the larger team, a dead one unless the match has not begun, so nobody vanishes from a fight. */
 static void Bots_Balance()
@@ -73,6 +82,35 @@ static void Bots_Balance()
     for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c) && IsFakeClient(c) && GetClientTeam(c) == from && (!IsPlayerAlive(c) || g_State == ST_WAIT)) pick = c;
     if (!pick) return;
     CS_SwitchTeam(pick, 5 - from); LogMessage("moved bot %N to even the teams, %d v %d before", pick, n[2], n[3]);
+}
+
+/* Which bots play the objective: the same share of either team, whatever slots they sit in. */
+static bool Bot_Objective(int c)
+{
+    int k, team = GetClientTeam(c); for (int i = 1; i < c; i++) if (IsClientInGame(i) && IsFakeClient(i) && GetClientTeam(i) == team) k++;
+    return RoundToFloor(float(k + 1) * cvBotObjective.FloatValue + 0.01) > RoundToFloor(float(k) * cvBotObjective.FloatValue + 0.01);
+}
+/* Called as a match gives way to the next: notes how everyone did, then trades bots in pairs until the two sides add up to about the same.
+ * People count towards their team's strength but are never moved. */
+void Bots_Even()
+{
+    float mins = (GetGameTime() - g_LiveAt) / 60.0, sum[4]; if (g_LiveAt <= 0.0 || mins < 1.0) return; g_LiveAt = 0.0;
+    for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c) && GetClientTeam(c) > 1) {
+        float f = float(GetEntProp(c, Prop_Data, "m_iFrags") - GetEntProp(c, Prop_Data, "m_iDeaths")) / mins;
+        g_Form[c] = g_Form[c] == 0.0 ? f : 0.5 * (g_Form[c] + f); sum[GetClientTeam(c)] += g_Form[c];
+    }
+    if (!cvBotEven.BoolValue) return;
+    float was = sum[2] - sum[3], gap = was; int moved; bool done[MAXPLAYERS + 1];
+    while (moved < 8) {
+        int pa, pb; float best = FloatAbs(gap) - 0.4;
+        for (int a = 1; a <= MaxClients; a++) if (!done[a] && IsClientInGame(a) && IsFakeClient(a) && GetClientTeam(a) == 2)
+            for (int b = 1; b <= MaxClients; b++) if (!done[b] && IsClientInGame(b) && IsFakeClient(b) && GetClientTeam(b) == 3) {
+                float g = FloatAbs(gap - 2.0 * (g_Form[a] - g_Form[b])); if (g < best) { best = g; pa = a; pb = b; }
+            }
+        if (!pa) break;
+        gap -= 2.0 * (g_Form[pa] - g_Form[pb]); done[pa] = done[pb] = true; moved++; CS_SwitchTeam(pa, 3); CS_SwitchTeam(pb, 2);
+    }
+    LogMessage("evened the bots: strength gap %.1f before, %.1f after, %d pairs traded", was, gap, moved);
 }
 
 /* The game's bot shakes itself loose with random sidesteps that mostly cancel out. After two seconds without progress out of combat it looks
@@ -122,19 +160,24 @@ void Bots_Think(int c, float now)
 {
     if (!IsClientInGame(c) || !IsFakeClient(c) || !IsPlayerAlive(c)) return;
     float p[3]; GetClientAbsOrigin(c, p);
-    if (g_State == ST_END || g_State == ST_RESTART || g_hBotStop.BoolValue) { g_BotPos[c] = p; g_BotStill[c] = now; return; }     // frozen on purpose
-    bool busy = Bot_Attacking(c);
+    if (g_State == ST_END || g_State == ST_RESTART || g_hBotStop.BoolValue) { g_BotPos[c] = g_StayPos[c] = p; g_BotStill[c] = g_StayAt[c] = now; return; }     // frozen on purpose
+    bool busy = Bot_Attacking(c), hold = Bot_Holding(c);
     float dx = p[0] - g_BotPos[c][0], dy = p[1] - g_BotPos[c][1];                                  // hopping or shuffling on one spot counts as still
-    if (busy || Bot_Holding(c) || dx * dx + dy * dy > 110.0 * 110.0 || FloatAbs(p[2] - g_BotPos[c][2]) > 120.0) { g_BotPos[c] = p; g_BotStill[c] = now; }
-    float still = now - g_BotStill[c];
-    if (still >= 9.0) {                                           // did not react to being sent: move it
+    if (busy || hold || dx * dx + dy * dy > 110.0 * 110.0 || FloatAbs(p[2] - g_BotPos[c][2]) > 120.0) { g_BotPos[c] = p; g_BotStill[c] = now; }
+    if (busy || hold || GetVectorDistance(p, g_StayPos[c]) > 170.0) { g_StayPos[c] = p; g_StayAt[c] = now; }
+    float still = now - g_BotStill[c], stay = now - g_StayAt[c];
+    if (still >= 9.0 || stay >= 14.0) {                                           // did not react to being sent: move it
         g_BotRelocated++; int i = Spawns_Pick(c); for (int k = 0; k < 4 && i >= 0 && GetVectorDistance(g_SpPos[i], p) < 300.0; k++) i = Spawns_Pick(c);     // somewhere else, not the same corner
-        LogMessage("bot %N stuck for %.1f s at %.0f %.0f %.0f, relocated", c, still, p[0], p[1], p[2]); Stats_Line("I,%d,%.1f,%.0f,%.0f,%.0f,1", c, still, p[0], p[1], p[2]);
+        LogMessage("bot %N stuck for %.1f s at %.0f %.0f %.0f, relocated", c, stay, p[0], p[1], p[2]); Stats_Line("I,%d,%.1f,%.0f,%.0f,%.0f,1", c, stay, p[0], p[1], p[2]);
         if (i >= 0) Spawns_Place(c, i);
         Bots_Spawned(c); return;
     }
+    if (stay >= cvBotIdle.FloatValue + 1.0 && now >= g_Commit[c]) {       // pacing to and fro, each idea cancelling the last: pick one place and go through with it
+        g_BotIdle++; Stats_Line("I,%d,%.1f,%.0f,%.0f,%.0f,0", c, stay, p[0], p[1], p[2]);
+        Bot_Wander(c); g_Commit[c] = now + 5.0; g_BotNextGoal[c] = now + 5.0; Human_Alone(c); return;
+    }
     if (still >= cvBotIdle.FloatValue && now >= g_BotNextGoal[c]) {
-        g_BotIdle++; Stats_Line("I,%d,%.1f,%.0f,%.0f,%.0f,0", c, still, p[0], p[1], p[2]);
+        g_BotIdle++; Stats_Line("I,%d,%.1f,%.0f,%.0f,%.0f,0", c, stay, p[0], p[1], p[2]);
         Bot_Wander(c); g_BotNextGoal[c] = now + 5.0; return;
     }
     if (g_State != ST_LIVE || busy || now < g_BotNextGoal[c]) return;
@@ -144,7 +187,7 @@ void Bots_Think(int c, float now)
         if (!g_PatOwn) { Bot_Seek(c); g_BotNextGoal[c] = now + GetRandomFloat(9.0, 15.0); return; }
         Bot_Wander(c, g_Large && c % 3 != 0); g_BotNextGoal[c] = now + GetRandomFloat(4.0, 7.0); return;
     }
-    if (float(c * 37 % 100) >= cvBotObjective.FloatValue * 100.0) return;
+    if (!Bot_Objective(c)) return;
     float goal[3];
     if (Bot_Goal(c, goal)) { Bot_Go(c, goal); g_BotNextGoal[c] = now + GetRandomFloat(2.5, 4.5); }
 }

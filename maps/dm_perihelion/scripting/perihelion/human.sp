@@ -86,6 +86,7 @@ bool Human_Underway(int c, float now)                                  // still 
     if (now - g_HuGoalAt[c] > 11.0 || GetVectorDistance(g_BotPos[c], g_HuGoal[c]) < 260.0) return false;
     return g_Mode != MODE_HP || g_HardN == 0 || GetVectorDistance(g_HuGoal[c], g_Hard[g_HpActive].pos) < 420.0;
 }
+void Human_Alone(int c) { g_HuBuddy[c] = 0; }                            // stops going along with a teammate for the rest of this life
 float Human_GoalYaw(int c) { return ArcTangent2(g_HuGoal[c][1] - g_BotPos[c][1], g_HuGoal[c][0] - g_BotPos[c][0]); }
 void Human_Go(int c, const float p[3]) { g_HuGoal[c] = p; g_HuGoalAt[c] = GetGameTime(); }
 /* Shots draw attention: bots nearby glance towards them, a little late and not quite at the right spot. */

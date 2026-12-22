@@ -13,32 +13,132 @@ Default
 	Skin = 0
 End
 
-Template Rookie
-	Skill = 20
-	Aggression = 35
-	ReactionTime = 0.45
-	AttackDelay = 0.9
+Template Easy0
+	Skill = 18
+	Aggression = 45
+	ReactionTime = 0.50
+	AttackDelay = 0.95
+	Difficulty = EASY
 End
 
-Template Regular
-	Skill = 50
+Template Easy1
+	Skill = 23
+	Aggression = 45
+	ReactionTime = 0.47
+	AttackDelay = 0.87
+	Difficulty = EASY
+End
+
+Template Easy2
+	Skill = 29
+	Aggression = 45
+	ReactionTime = 0.45
+	AttackDelay = 0.78
+	Difficulty = EASY
+End
+
+Template Easy3
+	Skill = 34
+	Aggression = 45
+	ReactionTime = 0.42
+	AttackDelay = 0.70
+	Difficulty = EASY
+End
+
+Template Normal0
+	Skill = 44
+	Aggression = 60
+	ReactionTime = 0.38
+	AttackDelay = 0.50
+	Difficulty = NORMAL
+End
+
+Template Normal1
+	Skill = 49
+	Aggression = 60
+	ReactionTime = 0.36
+	AttackDelay = 0.44
+	Difficulty = NORMAL
+End
+
+Template Normal2
+	Skill = 53
 	Aggression = 60
 	ReactionTime = 0.35
-	AttackDelay = 0.4
+	AttackDelay = 0.38
+	Difficulty = NORMAL
 End
 
-Template Sharp
+Template Normal3
+	Skill = 58
+	Aggression = 60
+	ReactionTime = 0.33
+	AttackDelay = 0.32
+	Difficulty = NORMAL
+End
+
+Template Hard0
+	Skill = 64
+	Aggression = 75
+	ReactionTime = 0.30
+	AttackDelay = 0.18
+	Difficulty = HARD
+End
+
+Template Hard1
+	Skill = 68
+	Aggression = 75
+	ReactionTime = 0.29
+	AttackDelay = 0.15
+	Difficulty = HARD
+End
+
+Template Hard2
 	Skill = 72
 	Aggression = 75
 	ReactionTime = 0.27
-	AttackDelay = 0.1
+	AttackDelay = 0.11
+	Difficulty = HARD
 End
 
-Template Ace
-	Skill = 88
+Template Hard3
+	Skill = 76
+	Aggression = 75
+	ReactionTime = 0.26
+	AttackDelay = 0.08
+	Difficulty = HARD
+End
+
+Template Expert0
+	Skill = 86
+	Aggression = 90
+	ReactionTime = 0.22
+	AttackDelay = 0.02
+	Difficulty = EXPERT
+End
+
+Template Expert1
+	Skill = 90
 	Aggression = 90
 	ReactionTime = 0.21
-	AttackDelay = 0.0
+	AttackDelay = 0.01
+	Difficulty = EXPERT
+End
+
+Template Expert2
+	Skill = 94
+	Aggression = 90
+	ReactionTime = 0.20
+	AttackDelay = 0.01
+	Difficulty = EXPERT
+End
+
+Template Expert3
+	Skill = 98
+	Aggression = 90
+	ReactionTime = 0.19
+	AttackDelay = 0.00
+	Difficulty = EXPERT
 End
 
 Template W_ak47
@@ -73,322 +173,1282 @@ Template W_p90
 	WeaponPreference = p90
 End
 
-Rookie+W_ak47 Apogee
+Easy0+W_ak47 Apogee
 	VoicePitch = 90
 	Skin = 1
 End
 
-Ace+W_m4a1 Azimuth
+Easy3+W_m4a1 Azimuth
 	VoicePitch = 103
 	Skin = 2
 End
 
-Sharp+W_mp5 Ballast
+Easy2+W_mp5 Ballast
 	VoicePitch = 92
 	Skin = 3
 End
 
-Regular+W_famas Beacon
+Easy1+W_famas Beacon
 	VoicePitch = 105
 	Skin = 4
 End
 
-Regular+W_galil Bolide
+Easy1+W_galil Bolide
 	VoicePitch = 94
 	Skin = 1
 End
 
-Rookie+W_aug Booster
+Easy0+W_aug Booster
 	VoicePitch = 107
 	Skin = 2
 End
 
-Ace+W_sg552 Chrome
+Easy3+W_sg552 Chrome
 	VoicePitch = 96
 	Skin = 3
 End
 
-Sharp+W_p90 Comet
+Easy2+W_p90 Comet
 	VoicePitch = 109
 	Skin = 4
 End
 
-Sharp+W_ak47 Corona
+Easy2+W_ak47 Corona
 	VoicePitch = 98
 	Skin = 1
 End
 
-Regular+W_m4a1 Cosmo
+Easy1+W_m4a1 Cosmo
 	VoicePitch = 111
 	Skin = 2
 End
 
-Rookie+W_mp5 Dapple
+Easy0+W_mp5 Dapple
 	VoicePitch = 100
 	Skin = 3
 End
 
-Ace+W_famas Delta
+Easy3+W_famas Delta
 	VoicePitch = 113
 	Skin = 4
 End
 
-Ace+W_galil Drifter
+Easy3+W_galil Drifter
 	VoicePitch = 102
 	Skin = 1
 End
 
-Sharp+W_aug Dusty
+Easy2+W_aug Dusty
 	VoicePitch = 91
 	Skin = 2
 End
 
-Regular+W_sg552 Eclipse
+Easy1+W_sg552 Eclipse
 	VoicePitch = 104
 	Skin = 3
 End
 
-Rookie+W_p90 Ember
+Easy0+W_p90 Ember
 	VoicePitch = 93
 	Skin = 4
 End
 
-Rookie+W_ak47 Fender
+Easy0+W_ak47 Fender
 	VoicePitch = 106
 	Skin = 1
 End
 
-Ace+W_m4a1 Flare
+Easy3+W_m4a1 Flare
 	VoicePitch = 95
 	Skin = 2
 End
 
-Sharp+W_mp5 Gasket
+Easy2+W_mp5 Gasket
 	VoicePitch = 108
 	Skin = 3
 End
 
-Regular+W_famas Gemini
+Easy1+W_famas Gemini
 	VoicePitch = 97
 	Skin = 4
 End
 
-Regular+W_galil Gizmo
+Easy1+W_galil Gizmo
 	VoicePitch = 110
 	Skin = 1
 End
 
-Rookie+W_aug Halo
+Easy0+W_aug Halo
 	VoicePitch = 99
 	Skin = 2
 End
 
-Ace+W_sg552 Hubcap
+Easy3+W_sg552 Hubcap
 	VoicePitch = 112
 	Skin = 3
 End
 
-Sharp+W_p90 Ion
+Easy2+W_p90 Ion
 	VoicePitch = 101
 	Skin = 4
 End
 
-Sharp+W_ak47 Jetty
+Easy2+W_ak47 Jetty
 	VoicePitch = 90
 	Skin = 1
 End
 
-Regular+W_m4a1 Jukebox
+Easy1+W_m4a1 Jukebox
 	VoicePitch = 103
 	Skin = 2
 End
 
-Rookie+W_mp5 Kelvin
+Easy0+W_mp5 Kelvin
 	VoicePitch = 92
 	Skin = 3
 End
 
-Ace+W_famas Lumen
+Easy3+W_famas Lumen
 	VoicePitch = 105
 	Skin = 4
 End
 
-Ace+W_galil Magnet
+Easy3+W_galil Magnet
 	VoicePitch = 94
 	Skin = 1
 End
 
-Sharp+W_aug Mesa
+Easy2+W_aug Mesa
 	VoicePitch = 107
 	Skin = 2
 End
 
-Regular+W_sg552 Meteor
+Easy1+W_sg552 Meteor
 	VoicePitch = 96
 	Skin = 3
 End
 
-Rookie+W_p90 Mirage
+Easy0+W_p90 Mirage
 	VoicePitch = 109
 	Skin = 4
 End
 
-Rookie+W_ak47 Neon
+Easy0+W_ak47 Neon
 	VoicePitch = 98
 	Skin = 1
 End
 
-Ace+W_m4a1 Nova
+Easy3+W_m4a1 Nova
 	VoicePitch = 111
 	Skin = 2
 End
 
-Sharp+W_mp5 Nutmeg
+Easy2+W_mp5 Nutmeg
 	VoicePitch = 100
 	Skin = 3
 End
 
-Regular+W_famas Octane
+Easy1+W_famas Octane
 	VoicePitch = 113
 	Skin = 4
 End
 
-Regular+W_galil Orbit
+Easy1+W_galil Orbit
 	VoicePitch = 102
 	Skin = 1
 End
 
-Rookie+W_aug Parsec
+Easy0+W_aug Parsec
 	VoicePitch = 91
 	Skin = 2
 End
 
-Ace+W_sg552 Payload
+Easy3+W_sg552 Payload
 	VoicePitch = 104
 	Skin = 3
 End
 
-Sharp+W_p90 Piston
+Easy2+W_p90 Piston
 	VoicePitch = 93
 	Skin = 4
 End
 
-Sharp+W_ak47 Pixel
+Easy2+W_ak47 Pixel
 	VoicePitch = 106
 	Skin = 1
 End
 
-Regular+W_m4a1 Plasma
+Easy1+W_m4a1 Plasma
 	VoicePitch = 95
 	Skin = 2
 End
 
-Rookie+W_mp5 Polaris
+Easy0+W_mp5 Polaris
 	VoicePitch = 108
 	Skin = 3
 End
 
-Ace+W_famas Pulsar
+Easy3+W_famas Pulsar
 	VoicePitch = 97
 	Skin = 4
 End
 
-Ace+W_galil Quartz
+Easy3+W_galil Quartz
 	VoicePitch = 110
 	Skin = 1
 End
 
-Sharp+W_aug Quasar
+Easy2+W_aug Quasar
 	VoicePitch = 99
 	Skin = 2
 End
 
-Regular+W_sg552 Radar
+Easy1+W_sg552 Radar
 	VoicePitch = 112
 	Skin = 3
 End
 
-Rookie+W_p90 Relay
+Easy0+W_p90 Relay
 	VoicePitch = 101
 	Skin = 4
 End
 
-Rookie+W_ak47 Rivet
+Easy0+W_ak47 Rivet
 	VoicePitch = 90
 	Skin = 1
 End
 
-Ace+W_m4a1 Rocket
+Easy3+W_m4a1 Rocket
 	VoicePitch = 103
 	Skin = 2
 End
 
-Sharp+W_mp5 Sagebrush
+Easy2+W_mp5 Sagebrush
 	VoicePitch = 92
 	Skin = 3
 End
 
-Regular+W_famas Sprocket
+Easy1+W_famas Sprocket
 	VoicePitch = 105
 	Skin = 4
 End
 
-Regular+W_galil Static
+Easy1+W_galil Static
 	VoicePitch = 94
 	Skin = 1
 End
 
-Rookie+W_aug Sundog
+Easy0+W_aug Sundog
 	VoicePitch = 107
 	Skin = 2
 End
 
-Ace+W_sg552 Tailfin
+Easy3+W_sg552 Tailfin
 	VoicePitch = 96
 	Skin = 3
 End
 
-Sharp+W_p90 Throttle
+Easy2+W_p90 Throttle
 	VoicePitch = 109
 	Skin = 4
 End
 
-Sharp+W_ak47 Tumble
+Easy2+W_ak47 Tumble
 	VoicePitch = 98
 	Skin = 1
 End
 
-Regular+W_m4a1 Umbra
+Easy1+W_m4a1 Umbra
 	VoicePitch = 111
 	Skin = 2
 End
 
-Rookie+W_mp5 Vector
+Easy0+W_mp5 Vector
 	VoicePitch = 100
 	Skin = 3
 End
 
-Ace+W_famas Vega
+Easy3+W_famas Vega
 	VoicePitch = 113
 	Skin = 4
 End
 
-Ace+W_galil Voltage
+Easy3+W_galil Voltage
 	VoicePitch = 102
 	Skin = 1
 End
 
-Sharp+W_aug Wrench
+Easy2+W_aug Wrench
 	VoicePitch = 91
 	Skin = 2
 End
 
-Regular+W_sg552 Zenith
+Easy1+W_sg552 Zenith
 	VoicePitch = 104
 	Skin = 3
 End
 
-Rookie+W_p90 Zephyr
+Easy0+W_p90 Zephyr
+	VoicePitch = 93
+	Skin = 4
+End
+
+Normal0+W_ak47 Apogee
+	VoicePitch = 90
+	Skin = 1
+End
+
+Normal3+W_m4a1 Azimuth
+	VoicePitch = 103
+	Skin = 2
+End
+
+Normal2+W_mp5 Ballast
+	VoicePitch = 92
+	Skin = 3
+End
+
+Normal1+W_famas Beacon
+	VoicePitch = 105
+	Skin = 4
+End
+
+Normal1+W_galil Bolide
+	VoicePitch = 94
+	Skin = 1
+End
+
+Normal0+W_aug Booster
+	VoicePitch = 107
+	Skin = 2
+End
+
+Normal3+W_sg552 Chrome
+	VoicePitch = 96
+	Skin = 3
+End
+
+Normal2+W_p90 Comet
+	VoicePitch = 109
+	Skin = 4
+End
+
+Normal2+W_ak47 Corona
+	VoicePitch = 98
+	Skin = 1
+End
+
+Normal1+W_m4a1 Cosmo
+	VoicePitch = 111
+	Skin = 2
+End
+
+Normal0+W_mp5 Dapple
+	VoicePitch = 100
+	Skin = 3
+End
+
+Normal3+W_famas Delta
+	VoicePitch = 113
+	Skin = 4
+End
+
+Normal3+W_galil Drifter
+	VoicePitch = 102
+	Skin = 1
+End
+
+Normal2+W_aug Dusty
+	VoicePitch = 91
+	Skin = 2
+End
+
+Normal1+W_sg552 Eclipse
+	VoicePitch = 104
+	Skin = 3
+End
+
+Normal0+W_p90 Ember
+	VoicePitch = 93
+	Skin = 4
+End
+
+Normal0+W_ak47 Fender
+	VoicePitch = 106
+	Skin = 1
+End
+
+Normal3+W_m4a1 Flare
+	VoicePitch = 95
+	Skin = 2
+End
+
+Normal2+W_mp5 Gasket
+	VoicePitch = 108
+	Skin = 3
+End
+
+Normal1+W_famas Gemini
+	VoicePitch = 97
+	Skin = 4
+End
+
+Normal1+W_galil Gizmo
+	VoicePitch = 110
+	Skin = 1
+End
+
+Normal0+W_aug Halo
+	VoicePitch = 99
+	Skin = 2
+End
+
+Normal3+W_sg552 Hubcap
+	VoicePitch = 112
+	Skin = 3
+End
+
+Normal2+W_p90 Ion
+	VoicePitch = 101
+	Skin = 4
+End
+
+Normal2+W_ak47 Jetty
+	VoicePitch = 90
+	Skin = 1
+End
+
+Normal1+W_m4a1 Jukebox
+	VoicePitch = 103
+	Skin = 2
+End
+
+Normal0+W_mp5 Kelvin
+	VoicePitch = 92
+	Skin = 3
+End
+
+Normal3+W_famas Lumen
+	VoicePitch = 105
+	Skin = 4
+End
+
+Normal3+W_galil Magnet
+	VoicePitch = 94
+	Skin = 1
+End
+
+Normal2+W_aug Mesa
+	VoicePitch = 107
+	Skin = 2
+End
+
+Normal1+W_sg552 Meteor
+	VoicePitch = 96
+	Skin = 3
+End
+
+Normal0+W_p90 Mirage
+	VoicePitch = 109
+	Skin = 4
+End
+
+Normal0+W_ak47 Neon
+	VoicePitch = 98
+	Skin = 1
+End
+
+Normal3+W_m4a1 Nova
+	VoicePitch = 111
+	Skin = 2
+End
+
+Normal2+W_mp5 Nutmeg
+	VoicePitch = 100
+	Skin = 3
+End
+
+Normal1+W_famas Octane
+	VoicePitch = 113
+	Skin = 4
+End
+
+Normal1+W_galil Orbit
+	VoicePitch = 102
+	Skin = 1
+End
+
+Normal0+W_aug Parsec
+	VoicePitch = 91
+	Skin = 2
+End
+
+Normal3+W_sg552 Payload
+	VoicePitch = 104
+	Skin = 3
+End
+
+Normal2+W_p90 Piston
+	VoicePitch = 93
+	Skin = 4
+End
+
+Normal2+W_ak47 Pixel
+	VoicePitch = 106
+	Skin = 1
+End
+
+Normal1+W_m4a1 Plasma
+	VoicePitch = 95
+	Skin = 2
+End
+
+Normal0+W_mp5 Polaris
+	VoicePitch = 108
+	Skin = 3
+End
+
+Normal3+W_famas Pulsar
+	VoicePitch = 97
+	Skin = 4
+End
+
+Normal3+W_galil Quartz
+	VoicePitch = 110
+	Skin = 1
+End
+
+Normal2+W_aug Quasar
+	VoicePitch = 99
+	Skin = 2
+End
+
+Normal1+W_sg552 Radar
+	VoicePitch = 112
+	Skin = 3
+End
+
+Normal0+W_p90 Relay
+	VoicePitch = 101
+	Skin = 4
+End
+
+Normal0+W_ak47 Rivet
+	VoicePitch = 90
+	Skin = 1
+End
+
+Normal3+W_m4a1 Rocket
+	VoicePitch = 103
+	Skin = 2
+End
+
+Normal2+W_mp5 Sagebrush
+	VoicePitch = 92
+	Skin = 3
+End
+
+Normal1+W_famas Sprocket
+	VoicePitch = 105
+	Skin = 4
+End
+
+Normal1+W_galil Static
+	VoicePitch = 94
+	Skin = 1
+End
+
+Normal0+W_aug Sundog
+	VoicePitch = 107
+	Skin = 2
+End
+
+Normal3+W_sg552 Tailfin
+	VoicePitch = 96
+	Skin = 3
+End
+
+Normal2+W_p90 Throttle
+	VoicePitch = 109
+	Skin = 4
+End
+
+Normal2+W_ak47 Tumble
+	VoicePitch = 98
+	Skin = 1
+End
+
+Normal1+W_m4a1 Umbra
+	VoicePitch = 111
+	Skin = 2
+End
+
+Normal0+W_mp5 Vector
+	VoicePitch = 100
+	Skin = 3
+End
+
+Normal3+W_famas Vega
+	VoicePitch = 113
+	Skin = 4
+End
+
+Normal3+W_galil Voltage
+	VoicePitch = 102
+	Skin = 1
+End
+
+Normal2+W_aug Wrench
+	VoicePitch = 91
+	Skin = 2
+End
+
+Normal1+W_sg552 Zenith
+	VoicePitch = 104
+	Skin = 3
+End
+
+Normal0+W_p90 Zephyr
+	VoicePitch = 93
+	Skin = 4
+End
+
+Hard0+W_ak47 Apogee
+	VoicePitch = 90
+	Skin = 1
+End
+
+Hard3+W_m4a1 Azimuth
+	VoicePitch = 103
+	Skin = 2
+End
+
+Hard2+W_mp5 Ballast
+	VoicePitch = 92
+	Skin = 3
+End
+
+Hard1+W_famas Beacon
+	VoicePitch = 105
+	Skin = 4
+End
+
+Hard1+W_galil Bolide
+	VoicePitch = 94
+	Skin = 1
+End
+
+Hard0+W_aug Booster
+	VoicePitch = 107
+	Skin = 2
+End
+
+Hard3+W_sg552 Chrome
+	VoicePitch = 96
+	Skin = 3
+End
+
+Hard2+W_p90 Comet
+	VoicePitch = 109
+	Skin = 4
+End
+
+Hard2+W_ak47 Corona
+	VoicePitch = 98
+	Skin = 1
+End
+
+Hard1+W_m4a1 Cosmo
+	VoicePitch = 111
+	Skin = 2
+End
+
+Hard0+W_mp5 Dapple
+	VoicePitch = 100
+	Skin = 3
+End
+
+Hard3+W_famas Delta
+	VoicePitch = 113
+	Skin = 4
+End
+
+Hard3+W_galil Drifter
+	VoicePitch = 102
+	Skin = 1
+End
+
+Hard2+W_aug Dusty
+	VoicePitch = 91
+	Skin = 2
+End
+
+Hard1+W_sg552 Eclipse
+	VoicePitch = 104
+	Skin = 3
+End
+
+Hard0+W_p90 Ember
+	VoicePitch = 93
+	Skin = 4
+End
+
+Hard0+W_ak47 Fender
+	VoicePitch = 106
+	Skin = 1
+End
+
+Hard3+W_m4a1 Flare
+	VoicePitch = 95
+	Skin = 2
+End
+
+Hard2+W_mp5 Gasket
+	VoicePitch = 108
+	Skin = 3
+End
+
+Hard1+W_famas Gemini
+	VoicePitch = 97
+	Skin = 4
+End
+
+Hard1+W_galil Gizmo
+	VoicePitch = 110
+	Skin = 1
+End
+
+Hard0+W_aug Halo
+	VoicePitch = 99
+	Skin = 2
+End
+
+Hard3+W_sg552 Hubcap
+	VoicePitch = 112
+	Skin = 3
+End
+
+Hard2+W_p90 Ion
+	VoicePitch = 101
+	Skin = 4
+End
+
+Hard2+W_ak47 Jetty
+	VoicePitch = 90
+	Skin = 1
+End
+
+Hard1+W_m4a1 Jukebox
+	VoicePitch = 103
+	Skin = 2
+End
+
+Hard0+W_mp5 Kelvin
+	VoicePitch = 92
+	Skin = 3
+End
+
+Hard3+W_famas Lumen
+	VoicePitch = 105
+	Skin = 4
+End
+
+Hard3+W_galil Magnet
+	VoicePitch = 94
+	Skin = 1
+End
+
+Hard2+W_aug Mesa
+	VoicePitch = 107
+	Skin = 2
+End
+
+Hard1+W_sg552 Meteor
+	VoicePitch = 96
+	Skin = 3
+End
+
+Hard0+W_p90 Mirage
+	VoicePitch = 109
+	Skin = 4
+End
+
+Hard0+W_ak47 Neon
+	VoicePitch = 98
+	Skin = 1
+End
+
+Hard3+W_m4a1 Nova
+	VoicePitch = 111
+	Skin = 2
+End
+
+Hard2+W_mp5 Nutmeg
+	VoicePitch = 100
+	Skin = 3
+End
+
+Hard1+W_famas Octane
+	VoicePitch = 113
+	Skin = 4
+End
+
+Hard1+W_galil Orbit
+	VoicePitch = 102
+	Skin = 1
+End
+
+Hard0+W_aug Parsec
+	VoicePitch = 91
+	Skin = 2
+End
+
+Hard3+W_sg552 Payload
+	VoicePitch = 104
+	Skin = 3
+End
+
+Hard2+W_p90 Piston
+	VoicePitch = 93
+	Skin = 4
+End
+
+Hard2+W_ak47 Pixel
+	VoicePitch = 106
+	Skin = 1
+End
+
+Hard1+W_m4a1 Plasma
+	VoicePitch = 95
+	Skin = 2
+End
+
+Hard0+W_mp5 Polaris
+	VoicePitch = 108
+	Skin = 3
+End
+
+Hard3+W_famas Pulsar
+	VoicePitch = 97
+	Skin = 4
+End
+
+Hard3+W_galil Quartz
+	VoicePitch = 110
+	Skin = 1
+End
+
+Hard2+W_aug Quasar
+	VoicePitch = 99
+	Skin = 2
+End
+
+Hard1+W_sg552 Radar
+	VoicePitch = 112
+	Skin = 3
+End
+
+Hard0+W_p90 Relay
+	VoicePitch = 101
+	Skin = 4
+End
+
+Hard0+W_ak47 Rivet
+	VoicePitch = 90
+	Skin = 1
+End
+
+Hard3+W_m4a1 Rocket
+	VoicePitch = 103
+	Skin = 2
+End
+
+Hard2+W_mp5 Sagebrush
+	VoicePitch = 92
+	Skin = 3
+End
+
+Hard1+W_famas Sprocket
+	VoicePitch = 105
+	Skin = 4
+End
+
+Hard1+W_galil Static
+	VoicePitch = 94
+	Skin = 1
+End
+
+Hard0+W_aug Sundog
+	VoicePitch = 107
+	Skin = 2
+End
+
+Hard3+W_sg552 Tailfin
+	VoicePitch = 96
+	Skin = 3
+End
+
+Hard2+W_p90 Throttle
+	VoicePitch = 109
+	Skin = 4
+End
+
+Hard2+W_ak47 Tumble
+	VoicePitch = 98
+	Skin = 1
+End
+
+Hard1+W_m4a1 Umbra
+	VoicePitch = 111
+	Skin = 2
+End
+
+Hard0+W_mp5 Vector
+	VoicePitch = 100
+	Skin = 3
+End
+
+Hard3+W_famas Vega
+	VoicePitch = 113
+	Skin = 4
+End
+
+Hard3+W_galil Voltage
+	VoicePitch = 102
+	Skin = 1
+End
+
+Hard2+W_aug Wrench
+	VoicePitch = 91
+	Skin = 2
+End
+
+Hard1+W_sg552 Zenith
+	VoicePitch = 104
+	Skin = 3
+End
+
+Hard0+W_p90 Zephyr
+	VoicePitch = 93
+	Skin = 4
+End
+
+Expert0+W_ak47 Apogee
+	VoicePitch = 90
+	Skin = 1
+End
+
+Expert3+W_m4a1 Azimuth
+	VoicePitch = 103
+	Skin = 2
+End
+
+Expert2+W_mp5 Ballast
+	VoicePitch = 92
+	Skin = 3
+End
+
+Expert1+W_famas Beacon
+	VoicePitch = 105
+	Skin = 4
+End
+
+Expert1+W_galil Bolide
+	VoicePitch = 94
+	Skin = 1
+End
+
+Expert0+W_aug Booster
+	VoicePitch = 107
+	Skin = 2
+End
+
+Expert3+W_sg552 Chrome
+	VoicePitch = 96
+	Skin = 3
+End
+
+Expert2+W_p90 Comet
+	VoicePitch = 109
+	Skin = 4
+End
+
+Expert2+W_ak47 Corona
+	VoicePitch = 98
+	Skin = 1
+End
+
+Expert1+W_m4a1 Cosmo
+	VoicePitch = 111
+	Skin = 2
+End
+
+Expert0+W_mp5 Dapple
+	VoicePitch = 100
+	Skin = 3
+End
+
+Expert3+W_famas Delta
+	VoicePitch = 113
+	Skin = 4
+End
+
+Expert3+W_galil Drifter
+	VoicePitch = 102
+	Skin = 1
+End
+
+Expert2+W_aug Dusty
+	VoicePitch = 91
+	Skin = 2
+End
+
+Expert1+W_sg552 Eclipse
+	VoicePitch = 104
+	Skin = 3
+End
+
+Expert0+W_p90 Ember
+	VoicePitch = 93
+	Skin = 4
+End
+
+Expert0+W_ak47 Fender
+	VoicePitch = 106
+	Skin = 1
+End
+
+Expert3+W_m4a1 Flare
+	VoicePitch = 95
+	Skin = 2
+End
+
+Expert2+W_mp5 Gasket
+	VoicePitch = 108
+	Skin = 3
+End
+
+Expert1+W_famas Gemini
+	VoicePitch = 97
+	Skin = 4
+End
+
+Expert1+W_galil Gizmo
+	VoicePitch = 110
+	Skin = 1
+End
+
+Expert0+W_aug Halo
+	VoicePitch = 99
+	Skin = 2
+End
+
+Expert3+W_sg552 Hubcap
+	VoicePitch = 112
+	Skin = 3
+End
+
+Expert2+W_p90 Ion
+	VoicePitch = 101
+	Skin = 4
+End
+
+Expert2+W_ak47 Jetty
+	VoicePitch = 90
+	Skin = 1
+End
+
+Expert1+W_m4a1 Jukebox
+	VoicePitch = 103
+	Skin = 2
+End
+
+Expert0+W_mp5 Kelvin
+	VoicePitch = 92
+	Skin = 3
+End
+
+Expert3+W_famas Lumen
+	VoicePitch = 105
+	Skin = 4
+End
+
+Expert3+W_galil Magnet
+	VoicePitch = 94
+	Skin = 1
+End
+
+Expert2+W_aug Mesa
+	VoicePitch = 107
+	Skin = 2
+End
+
+Expert1+W_sg552 Meteor
+	VoicePitch = 96
+	Skin = 3
+End
+
+Expert0+W_p90 Mirage
+	VoicePitch = 109
+	Skin = 4
+End
+
+Expert0+W_ak47 Neon
+	VoicePitch = 98
+	Skin = 1
+End
+
+Expert3+W_m4a1 Nova
+	VoicePitch = 111
+	Skin = 2
+End
+
+Expert2+W_mp5 Nutmeg
+	VoicePitch = 100
+	Skin = 3
+End
+
+Expert1+W_famas Octane
+	VoicePitch = 113
+	Skin = 4
+End
+
+Expert1+W_galil Orbit
+	VoicePitch = 102
+	Skin = 1
+End
+
+Expert0+W_aug Parsec
+	VoicePitch = 91
+	Skin = 2
+End
+
+Expert3+W_sg552 Payload
+	VoicePitch = 104
+	Skin = 3
+End
+
+Expert2+W_p90 Piston
+	VoicePitch = 93
+	Skin = 4
+End
+
+Expert2+W_ak47 Pixel
+	VoicePitch = 106
+	Skin = 1
+End
+
+Expert1+W_m4a1 Plasma
+	VoicePitch = 95
+	Skin = 2
+End
+
+Expert0+W_mp5 Polaris
+	VoicePitch = 108
+	Skin = 3
+End
+
+Expert3+W_famas Pulsar
+	VoicePitch = 97
+	Skin = 4
+End
+
+Expert3+W_galil Quartz
+	VoicePitch = 110
+	Skin = 1
+End
+
+Expert2+W_aug Quasar
+	VoicePitch = 99
+	Skin = 2
+End
+
+Expert1+W_sg552 Radar
+	VoicePitch = 112
+	Skin = 3
+End
+
+Expert0+W_p90 Relay
+	VoicePitch = 101
+	Skin = 4
+End
+
+Expert0+W_ak47 Rivet
+	VoicePitch = 90
+	Skin = 1
+End
+
+Expert3+W_m4a1 Rocket
+	VoicePitch = 103
+	Skin = 2
+End
+
+Expert2+W_mp5 Sagebrush
+	VoicePitch = 92
+	Skin = 3
+End
+
+Expert1+W_famas Sprocket
+	VoicePitch = 105
+	Skin = 4
+End
+
+Expert1+W_galil Static
+	VoicePitch = 94
+	Skin = 1
+End
+
+Expert0+W_aug Sundog
+	VoicePitch = 107
+	Skin = 2
+End
+
+Expert3+W_sg552 Tailfin
+	VoicePitch = 96
+	Skin = 3
+End
+
+Expert2+W_p90 Throttle
+	VoicePitch = 109
+	Skin = 4
+End
+
+Expert2+W_ak47 Tumble
+	VoicePitch = 98
+	Skin = 1
+End
+
+Expert1+W_m4a1 Umbra
+	VoicePitch = 111
+	Skin = 2
+End
+
+Expert0+W_mp5 Vector
+	VoicePitch = 100
+	Skin = 3
+End
+
+Expert3+W_famas Vega
+	VoicePitch = 113
+	Skin = 4
+End
+
+Expert3+W_galil Voltage
+	VoicePitch = 102
+	Skin = 1
+End
+
+Expert2+W_aug Wrench
+	VoicePitch = 91
+	Skin = 2
+End
+
+Expert1+W_sg552 Zenith
+	VoicePitch = 104
+	Skin = 3
+End
+
+Expert0+W_p90 Zephyr
 	VoicePitch = 93
 	Skin = 4
 End

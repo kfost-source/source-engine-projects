@@ -20,7 +20,7 @@ char TEAM_NAME[][] = {"", "", "Lodge", "Diner"};
 ConVar cvRespawn, cvProtect, cvMode, cvLayout, cvLayoutAt, cvTime, cvInter;
 int g_State, g_Mode, g_Score[4], g_Winner, g_WaitN, g_Rescues, g_Matches;
 bool g_Large, g_Settings;
-float g_MatchEnd, g_StateAt, g_WaitAt, g_Last01, g_Next01, g_Next05, g_Next1;
+float g_LiveAt, g_MatchEnd, g_StateAt, g_WaitAt, g_Last01, g_Next01, g_Next05, g_Next1;
 float g_BotTick, g_FrOwn; int g_BotSlot;                              // whose turn it is to think, and how long our own last frame took
 float g_RespawnAt[MAXPLAYERS + 1], g_DiedAt[MAXPLAYERS + 1], g_ProtectUntil[MAXPLAYERS + 1];
 int g_PerfN; float g_PerfSum, g_PerfMax;
@@ -83,7 +83,7 @@ int TeamPlayers() { int n; for (int c = 1; c <= MaxClients; c++) if (IsClientInG
 void SetState(int s) { g_State = s; g_StateAt = GetGameTime(); }
 void Match_Restart()                                                  // the engine's own round restart also repairs glass, doors and shutters
 {
-    SetState(ST_RESTART); Killcam_StopAll(); SetServerCvar("bot_stop", 0); CS_TerminateRound(0.2, CSRoundEnd_GameStart, true);
+    Bots_Even(); SetState(ST_RESTART); Killcam_StopAll(); SetServerCvar("bot_stop", 0); CS_TerminateRound(0.2, CSRoundEnd_GameStart, true);
 }
 public void Ev_Round(Event e, const char[] n, bool nb)
 {
@@ -103,7 +103,7 @@ void Match_Begin()
     for (int t = 2; t < 4; t++) { SetTeamScore(t, 0); CS_SetTeamScore(t, 0); g_SpStartNext[t] = 0; }
     for (int i = 0; i < SP_DEATHS; i++) g_DeadAt[i] = 0.0;
     for (int i = 0; i < g_SpN; i++) g_SpReserved[i] = 0.0;
-    g_MatchEnd = now + cvTime.FloatValue; SetState(ST_LIVE); Sides_Reset(); Dom_Start(); Hp_Start();
+    g_LiveAt = now; g_MatchEnd = now + cvTime.FloatValue; SetState(ST_LIVE); Sides_Reset(); Dom_Start(); Hp_Start();
     GameRules_SetProp("m_iRoundTime", cvTime.IntValue); GameRules_SetPropFloat("m_fRoundStartTime", now);    // the stock clock shows match time
     Stats_Line("M,%s,%s,%d", MODE_KEY[g_Mode], g_Large ? "large" : "small", n);
     LogMessage("match %d: %s, %s layout, %d players", g_Matches, MODE_KEY[g_Mode], g_Large ? "large" : "small", n);
@@ -176,7 +176,7 @@ public void OnMapStart()
     Killcam_MapStart(); Finale_MapStart(); Zones_MapStart(); Config_Load();
     PrecacheSound("buttons/button9.wav"); PrecacheSound("buttons/button10.wav");
     for (int i = 0; i <= MaxClients; i++) g_RespawnAt[i] = g_DiedAt[i] = g_ProtectUntil[i] = 0.0;
-    g_State = ST_WAIT; g_StateAt = g_WaitAt = 0.0; g_WaitN = 0; g_Large = false; g_Last01 = g_Next01 = g_Next05 = g_Next1 = g_BotTick = 0.0;
+    g_LiveAt = 0.0; g_State = ST_WAIT; g_StateAt = g_WaitAt = 0.0; g_WaitN = 0; g_Large = false; g_Last01 = g_Next01 = g_Next05 = g_Next1 = g_BotTick = 0.0;
 }
 public void OnMapEnd() { Killcam_StopAll(); }
 public void OnPluginEnd() { Killcam_StopAll(); Finale_Stop(); SetServerCvar("bot_stop", 0); }
@@ -184,7 +184,7 @@ public void OnEntityCreated(int ent, const char[] cls) { if (ent > 0) Killcam_En
 public void OnEntityDestroyed(int ent) { Killcam_EntityDestroyed(ent); }
 public void OnClientPutInServer(int c)
 {
-    Human_Leave(c); SDKHook(c, SDKHook_OnTakeDamage, Hook_Damage); SDKHook(c, SDKHook_WeaponDropPost, Hook_Drop);
+    g_Form[c] = 0.0; Human_Leave(c); SDKHook(c, SDKHook_OnTakeDamage, Hook_Damage); SDKHook(c, SDKHook_WeaponDropPost, Hook_Drop);
     if (!IsFakeClient(c) && !AreClientCookiesCached(c)) Loadout_Connect(c);
     g_RespawnAt[c] = g_ProtectUntil[c] = 0.0; g_EdShow[c] = false;
 }

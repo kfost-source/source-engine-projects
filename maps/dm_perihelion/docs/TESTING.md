@@ -21,10 +21,29 @@ Measured by tracing player hulls and bullet lines between every standing point i
 | Travel to the centre within 5 % for both teams | 4.36 s from the garden, 4.50 s from the yard: 3 % apart |
 | No upper window or roof can hit a player in a spawn area | 0 open lines of 135,315 to the garden and 128,340 to the yard |
 | No sightline between the spawn areas | 0 open lines of 8,924 |
-| Most fights at 300 to 900 units | 56 % of open lines are in that range, median 506 |
-| One sightline of about 1500 units | 99 % are under 1,462. A few slivers are longer, the longest 2,003, so this target is slightly missed |
+| Most fights at 300 to 900 units | 57 % of open lines are in that range, median 503, nine in ten under 1,009 |
+| One sightline of about 1500 units | 99 % are under 1,414. A few slivers are longer, the longest 2,136, so this target is slightly missed |
 | Stairs can be walked upright | yes on both, no crouch-only stretch |
 | No lane more than 2 s from another | Met next to the plaza: from the deck or the alley, 90 % of positions reach it within 1.7 s (median 0.8 s). Not met between the two outer lanes: deck to alley takes 4.0 s, alley to deck 4.4 s (medians), because the plaza lies between them |
+
+## Final build
+
+| Check | Result |
+|---|---|
+| Compile | `vbsp`, `vvis` full, `vrad -final -both`: no leak, 25.1 MB before and 26.4 MB after the reflections were baked |
+| Reflections | 28 cubemaps, LDR and HDR |
+| Crash sweep: the real client looks in eight directions from 237 places on both layouts | 1,896 views, 0 crashes |
+| Copy in the installed game | the map and its nav mesh, both identical to the build |
+
+### Bot map and the monorail car
+
+The game's nav generator walks straight through brushes that can be toggled, so the first bot maps ignored the car: bots tried to walk through its hull and never went inside. `tools/nav.sh` now makes the car solid while the mesh is generated.
+
+| | Before | After |
+|---|---|---|
+| Sampled floor points inside the car's hull that the mesh called walkable | 288 of 853 | 0 of 489 |
+| Nav areas inside the car | 0 | 17 |
+| Nav areas on its roof | 2 | 19 |
 
 ## Plain local game, no mod (map script)
 
@@ -93,6 +112,17 @@ Run in a separate copy of the game client, 1 player and 11 bots.
 | Respawn delay | 2.999 to 3.000 s | met |
 | Overlapping spawns, watchdog rescues | 0, 0 | met |
 | No bot in one spot for over 10 s | 8 stays of 10 to 14 s, 0.2 % of bot time | narrowly missed |
+
+## Is the map fair, or were the bots?
+
+One early series ended 12 to 0 for the diner side, usually by nearly 2 to 1. The cause was the bot roster: it mixed beginners with experts and offered all of them at every difficulty, so one team could draw much stronger bots and keep them. It also meant that `ph_bot_difficulty` did nothing.
+Each difficulty now has its own 64 bots of similar skill, and the plugin trades a few between the teams after each match.
+
+| Series, 6v6 | Kills by side, lodge : diner | |
+|---|---|---|
+| Old roster, 12 matches | 465 : 900 | the same 12 bots all the way through |
+| New roster, 12 matches, sides swapped after each match, no trading | 853 : 843 | the map favours neither side |
+| New roster, 12 matches, with trading | 830 : 863 | 5 wins to 7, on average 9 kills apart |
 
 ## Bot behaviour
 

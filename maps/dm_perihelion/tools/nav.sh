@@ -16,4 +16,5 @@ NUT
 t=$SECONDS; until [ -s "$F" ]; do sleep 1; [ $((SECONDS - t)) -lt 60 ] || { echo "no nav after 60 s"; exit 1; }; done
 sleep 4; "$R" "changelevel $N" >/dev/null || true; sleep 4       # the engine moves on to the next map in the cycle after a build
 "$R" status | grep -q "^map *: $N " || { echo "server is not on $N"; exit 1; }
+cp "$F" "$BUILD/$N.nav.raw"; [ "$N" != "$MAP" ] || [ ! -f "$SRCDS/cstrike/addons/sourcemod/plugins/phtest.smx" ] || { python3 "$REPO/tools/navlinks.py" "$F" --fix | grep -v -- "->"; "$R" "changelevel $N" >/dev/null || true; sleep 4; }     # drops into a floor or a rail: out
 echo "nav: $((SECONDS - t)) s, $(stat -c %s "$F") bytes"; cp "$F" "$REPO/mapsrc/$N.nav"

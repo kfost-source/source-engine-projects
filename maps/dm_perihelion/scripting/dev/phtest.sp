@@ -126,8 +126,8 @@ public Action Cmd_Mass(int a)
     for (int i = 1; i <= MaxClients; i++) if (IsClientInGame(i) && IsPlayerAlive(i) && GetClientTeam(i) > 1 && GetClientTeam(i) != GetClientTeam(h)) { k = i; break; }
     if (!k) { PrintToServer("no enemy"); return Plugin_Handled; }
     int done = 1; float t = GetEngineTime();
-    SDKHooks_TakeDamage(h, k, k, 500.0, DMG_BULLET);
-    for (int i = 1; i <= MaxClients && done < n; i++) if (i != h && IsClientInGame(i) && IsPlayerAlive(i) && GetClientTeam(i) == GetClientTeam(h)) { SDKHooks_TakeDamage(i, k, k, 500.0, DMG_BULLET); done++; }
+    SDKHooks_TakeDamage(h, k, k, 500.0, DMG_BULLET, -1, NULL_VECTOR, NULL_VECTOR, false);        // through the hooks, so spawn protection counts
+    for (int i = 1; i <= MaxClients && done < n; i++) if (i != h && IsClientInGame(i) && IsPlayerAlive(i) && GetClientTeam(i) == GetClientTeam(h)) { SDKHooks_TakeDamage(i, k, k, 500.0, DMG_BULLET, -1, NULL_VECTOR, NULL_VECTOR, false); done++; }
     PrintToServer("killed %d players on one tick by %N in %.2f ms", done, k, (GetEngineTime() - t) * 1000.0);
     return Plugin_Handled;
 }
@@ -157,6 +157,8 @@ public Action Cmd_Human(int a)
     float o[3]; GetClientAbsOrigin(h, o);
     char ws[200]; for (int k = 0; k < 5; k++) { int w = GetPlayerWeaponSlot(h, k); if (w > 0) { char n[32]; GetEntityClassname(w, n, sizeof(n)); Format(ws, sizeof(ws), "%s %s", ws, n[7]); } }
     PrintToServer("weapons%s", ws);
+    int gun = GetEntPropEnt(h, Prop_Send, "m_hActiveWeapon"), rr, gg, bb, aa; GetEntityRenderColor(h, rr, gg, bb, aa);
+    PrintToServer("clip=%d ready=%.2f protected=%d buttons=%d", gun > 0 ? GetEntProp(gun, Prop_Send, "m_iClip1") : -1, gun > 0 ? GetEntPropFloat(gun, Prop_Send, "m_flNextPrimaryAttack") - GetGameTime() : 0.0, bb == 110, GetClientButtons(h));
     PrintToServer("alive=%d team=%d hp=%d pos=%.0f %.0f %.0f obs=%d view=%d time=%.2f", IsPlayerAlive(h), GetClientTeam(h), GetClientHealth(h), o[0], o[1], o[2], GetEntProp(h, Prop_Send, "m_iObserverMode"), GetEntPropEnt(h, Prop_Data, "m_hViewEntity"), GetGameTime());
     return Plugin_Handled;
 }

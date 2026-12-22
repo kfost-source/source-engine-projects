@@ -62,7 +62,7 @@ void Loadout_Give(int c)
     if (NADE[g_Load[c][2]][0][0]) GivePlayerItem(c, NADE[g_Load[c][2]][0]);
     Ammo(c, GivePlayerItem(c, SEC[g_Load[c][1]][0]));
     int p = GivePlayerItem(c, PRIM[g_Load[c][0]][0]); Ammo(c, p);
-    if (p > 0 && !IsFakeClient(c)) ClientCommand(c, "slot1");
+    if (p > 0 && !IsFakeClient(c)) FakeClientCommand(c, "use %s", PRIM[g_Load[c][0]][0]);      // not "slot1": that opens the weapon list, which swallows the first shot
     SetEntProp(c, Prop_Send, "m_ArmorValue", 100); SetEntProp(c, Prop_Send, "m_bHasHelmet", 1);
 }
 static void Ammo(int c, int w)

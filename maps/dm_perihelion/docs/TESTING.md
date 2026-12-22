@@ -77,6 +77,24 @@ Run in a separate copy of the game client, 1 player and 11 bots.
 | Mode vote | the next match ran in the voted mode |
 | Map vote | loaded the voted map. It has no zones, so the plugin played Team Deathmatch there and kept the voted mode for later |
 
+### Killcam, protection and bots, with a real client
+
+`tools/livetest.py edge` and `rules`.
+
+| Check | Result |
+|---|---|
+| The killer leaves the server during the replay | the replay runs on, then own eyes back, no ghosts left, respawn at 3.0 s |
+| The match ends during the replay | camera and ghosts gone at once; the next match starts normally |
+| Gunshots of the last seconds are heard again | yes, counted in the client's own sound log |
+| A killing blow just after a respawn, and 1.8 s after | no damage, then dead |
+| A killing blow 1.27 s after a respawn, without and with firing first | no damage, then dead: firing ends the protection |
+| Fill mode with 12 places | 11 bots with one person, 12 when the person leaves, 11 again on return |
+| 38 bots added in mid-match | each spawned 0.51 s after joining (measured for the 37 that took unused slots), teams 25 v 25 |
+| Difficulty changed to 0, 3 and 2 in mid-match | all bots replaced and playing each time |
+| A bot kicked by name | replaced, the count goes back to `ph_bots` |
+
+Found and fixed on the way: the first trigger press after each respawn was swallowed, because the plugin chose the rifle through the game's weapon list. A press now reaches the server within 0.04 s. Movement keys were never affected.
+
 ## Objective rules
 
 `tools/modetest.py dom` and `hp`, with bots placed in the zones by a test command.

@@ -152,6 +152,7 @@ static bool Bot_Holding(int c)
 }
 void Bots_Second(float now)
 {
+    if (cvBots.IntValue > 0) Bots_Apply();                              // kicking a bot by name makes the game lower its own quota
     Bots_Balance();
     if (g_NavClosed > 0 && now >= g_NavNext) Bots_CloseRing(true);     // seeing an area over a wall resets its stamp
 }

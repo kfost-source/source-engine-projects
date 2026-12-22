@@ -127,6 +127,7 @@ Saving writes `addons/sourcemod/configs/perihelion/<map>.cfg`. For this map `map
 * **The screen can hitch when a match changes**, because all 50 players are placed in one step (about 0.2 to 0.4 seconds on the test machine).
 * **Bots aim like Counter-Strike: Source bots.** Only their movement and decisions are changed.
 * **In the ordinary game, without the mod,** bots are the stock ones, and there is no killcam, mode choice or outer ring.
+* **When the last person leaves, the bots blink.** The game engine throws out all bots at that moment. They are back in about a tenth of a second and the match goes on.
 * **32-bit server only.** See *Installing on a server*.
 * **On the same computer, join by the network address,** not `127.0.0.1`.
 

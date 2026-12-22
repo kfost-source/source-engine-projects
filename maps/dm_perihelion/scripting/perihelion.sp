@@ -176,6 +176,7 @@ public void OnMapStart()
     Killcam_MapStart(); Finale_MapStart(); Zones_MapStart(); Config_Load();
     PrecacheSound("buttons/button9.wav"); PrecacheSound("buttons/button10.wav");
     for (int i = 0; i <= MaxClients; i++) g_RespawnAt[i] = g_DiedAt[i] = g_ProtectUntil[i] = 0.0;
+    for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c) && GetClientTeam(c) > 1 && !IsPlayerAlive(c)) { g_DiedAt[c] = GetGameTime(); g_RespawnAt[c] = g_DiedAt[c] + 1.0; }     // the plugin was loaded in mid-match
     g_LiveAt = 0.0; g_State = ST_WAIT; g_StateAt = g_WaitAt = 0.0; g_WaitN = 0; g_Large = false; g_Last01 = g_Next01 = g_Next05 = g_Next1 = g_BotTick = 0.0;
 }
 public void OnMapEnd() { Killcam_StopAll(); }

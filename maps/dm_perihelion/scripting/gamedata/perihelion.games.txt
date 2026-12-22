@@ -26,6 +26,32 @@
 				"library"	"server"
 				"linux"		"@_ZNK6CCSBot11IsAttackingEv"
 			}
+			// Used by the human-like layer (human.sp).
+			"CCSBot::GetRecognizedEnemy"
+			{
+				"library"	"server"
+				"linux"		"@_ZN6CCSBot18GetRecognizedEnemyEv"
+			}
+			"CCSBot::TryToRetreat"
+			{
+				"library"	"server"
+				"linux"		"@_ZN6CCSBot12TryToRetreatEff"
+			}
+			"CCSBot::IgnoreEnemies"
+			{
+				"library"	"server"
+				"linux"		"@_ZN6CCSBot13IgnoreEnemiesEf"
+			}
+			"CCSBot::SetLookAt"
+			{
+				"library"	"server"
+				"linux"		"@_ZN6CCSBot9SetLookAtEPKcRK6Vector12PriorityTypefbfb"
+			}
+			"CCSBot::TryToHide"
+			{
+				"library"	"server"
+				"linux"		"@_ZN6CCSBot9TryToHideEP8CNavAreaffbb"
+			}
 			"TheNavAreas"
 			{
 				"library"	"server"

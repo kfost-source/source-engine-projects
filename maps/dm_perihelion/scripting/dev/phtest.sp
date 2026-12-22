@@ -26,6 +26,7 @@ public void OnPluginStart()
     RegServerCmd("pt_blocked", Cmd_Blocked, "pt_blocked: nav areas the engine treats as blocked");
     RegServerCmd("pt_stand", Cmd_Stand, "pt_stand <points file> <out file>: 0 no room, 1 crouching only, 2 standing");
     RegServerCmd("pt_put", Cmd_Put, "pt_put <team> <n> <x> <y> <z>: n living bots of the team stand there, the rest of the team is parked at its first position of the match");
+    RegServerCmd("pt_trace", Cmd_Trace, "pt_trace <ticks>: log the inputs of one roaming bot");
     RegServerCmd("pt_habits", Cmd_Habits, "pt_habits: how the bots have been moving since the last call");
     RegServerCmd("pt_give", Cmd_Give, "pt_give <userid> <weapon>");
 }
@@ -209,12 +210,14 @@ public Action Cmd_Put(int a)
 }
 
 /* Playing habits of the bots, from the inputs they really send. Out of a fight and in one are counted apart. */
-int g_hN[2], g_hStop[2], g_hWalk[2], g_hRun[2], g_hDuck[2], g_hJump[2], g_hFlip[2], g_hShotMove, g_hShot, g_hBtn[MAXPLAYERS + 1], g_hSide[MAXPLAYERS + 1]; float g_hTurn[2], g_hYaw[MAXPLAYERS + 1]; Handle g_hAtk;
+int g_hSlow[9], g_hTrace, g_hTraceC; int g_hN[2], g_hStop[2], g_hWalk[2], g_hRun[2], g_hDuck[2], g_hJump[2], g_hFlip[2], g_hShotMove, g_hShot, g_hBtn[MAXPLAYERS + 1], g_hSide[MAXPLAYERS + 1]; float g_hTurn[2], g_hYaw[MAXPLAYERS + 1]; Handle g_hAtk;
 public void OnPlayerRunCmdPost(int c, int buttons, int impulse, const float vel[3], const float angles[3], int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
 {
     if (!IsFakeClient(c) || !IsPlayerAlive(c)) return;
     if (g_hAtk == null) { GameData gd = new GameData("perihelion.games"); StartPrepSDKCall(SDKCall_Player); PrepSDKCall_SetFromConf(gd, SDKConf_Signature, "CCSBot::IsAttacking"); PrepSDKCall_SetReturnInfo(SDKType_Bool, SDKPass_Plain); g_hAtk = EndPrepSDKCall(); delete gd; }
     int k = SDKCall(g_hAtk, c) ? 1 : 0; float v[3]; GetEntPropVector(c, Prop_Data, "m_vecAbsVelocity", v); v[2] = 0.0; float sp = GetVectorLength(v);
+    if (!k && sp >= 20.0 && sp < 145.0) { float inp = SquareRoot(vel[0] * vel[0] + vel[1] * vel[1]); int why = !(GetEntityFlags(c) & FL_ONGROUND) ? 0 : (buttons & IN_SPEED) ? 1 : (buttons & IN_DUCK) ? 2 : inp < 20.0 ? 3 : inp < 200.0 ? 4 : GetEntPropFloat(c, Prop_Send, "m_flStamina") > 0.0 ? 5 : GetEntPropFloat(c, Prop_Send, "m_flVelocityModifier") < 0.95 ? 6 : GetEntPropFloat(c, Prop_Data, "m_flMaxspeed") < 200.0 ? 7 : 8; g_hSlow[why]++; }
+    if (g_hTrace > 0 && c == g_hTraceC && !(tickcount % 4)) { g_hTrace -= 4; float o[3]; GetClientAbsOrigin(c, o); PrintToServer("t%d in %.0f,%.0f btn %x speed %.0f max %.0f yaw %.0f at %.0f %.0f %.0f", tickcount, vel[0], vel[1], buttons, sp, GetEntPropFloat(c, Prop_Data, "m_flMaxspeed"), angles[1], o[0], o[1], o[2]); }
     g_hN[k]++; if (sp < 20.0) g_hStop[k]++; else if (sp < 145.0) g_hWalk[k]++; else g_hRun[k]++;
     if (buttons & IN_DUCK) g_hDuck[k]++; if ((buttons & IN_JUMP) && !(g_hBtn[c] & IN_JUMP)) g_hJump[k]++;
     if ((buttons & IN_ATTACK) && !(g_hBtn[c] & IN_ATTACK)) { g_hShot++; if (sp > 60.0) g_hShotMove++; }
@@ -225,6 +228,9 @@ public void OnPlayerRunCmdPost(int c, int buttons, int impulse, const float vel[
 public Action Cmd_Habits(int a)
 {
     for (int k = 0; k < 2; k++) if (g_hN[k]) { float n = float(g_hN[k]), secs = n * GetTickInterval(); PrintToServer("%s %.0f bot-s: stopped %.0f%% walking %.0f%% running %.0f%% crouched %.0f%% | per bot-minute: jumps %.1f, strafe changes %.1f, view turn %.0f deg/s", k ? "FIGHT" : "ROAM ", secs, 100.0 * g_hStop[k] / n, 100.0 * g_hWalk[k] / n, 100.0 * g_hRun[k] / n, 100.0 * g_hDuck[k] / n, g_hJump[k] / secs * 60.0, g_hFlip[k] / secs * 60.0, g_hTurn[k] / secs); }
+    PrintToServer("slow while roaming: air %d, walk key %d, duck %d, no input %d, weak input %d, stamina %d, hurt %d, low max %d, unexplained %d", g_hSlow[0], g_hSlow[1], g_hSlow[2], g_hSlow[3], g_hSlow[4], g_hSlow[5], g_hSlow[6], g_hSlow[7], g_hSlow[8]); for (int i = 0; i < 9; i++) g_hSlow[i] = 0;
     PrintToServer("triggers %d, while moving %.0f%%", g_hShot, g_hShot ? 100.0 * g_hShotMove / g_hShot : 0.0);
     for (int k = 0; k < 2; k++) { g_hN[k] = g_hStop[k] = g_hWalk[k] = g_hRun[k] = g_hDuck[k] = g_hJump[k] = g_hFlip[k] = 0; g_hTurn[k] = 0.0; } g_hShot = g_hShotMove = 0; return Plugin_Handled;
 }
+
+public Action Cmd_Trace(int a) { char x[8]; GetCmdArg(1, x, sizeof(x)); g_hTrace = StringToInt(x); for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c) && IsFakeClient(c) && IsPlayerAlive(c)) { g_hTraceC = c; break; } return Plugin_Handled; }

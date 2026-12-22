@@ -22,7 +22,7 @@ void Bots_Init()
     StartPrepSDKCall(SDKCall_Player); PrepSDKCall_SetFromConf(gd, SDKConf_Signature, "CCSBot::Hunt"); g_hHunt = EndPrepSDKCall();
     StartPrepSDKCall(SDKCall_Player); PrepSDKCall_SetFromConf(gd, SDKConf_Signature, "CCSBot::IsAttacking"); PrepSDKCall_SetReturnInfo(SDKType_Bool, SDKPass_Plain); g_hAttacking = EndPrepSDKCall();
     g_NavAreas = gd.GetAddress("TheNavAreas"); g_oNavCount = gd.GetOffset("NavAreas::Count"); g_oNavCenter = gd.GetOffset("CNavArea::m_center"); g_oNavCleared = gd.GetOffset("CNavArea::m_clearedTimestamp");
-    delete gd;
+    Human_Init(gd); delete gd;
     if (g_hMoveTo == null || g_hHunt == null || g_hAttacking == null) LogError("bot functions not found in this build: bots will not play objectives");
 }
 public void Bots_Changed(ConVar c, const char[] a, const char[] b) { Bots_Apply(); }
@@ -60,8 +60,8 @@ void Bots_CloseRing(bool closed)
     g_NavClosed = closed ? done : 0; g_NavNext = GetGameTime() + 15.0;
 }
 bool Bot_Attacking(int c) { return g_hAttacking != null && SDKCall(g_hAttacking, c); }
-void Bot_Go(int c, const float p[3]) { if (g_hMoveTo != null) SDKCall(g_hMoveTo, c, p, 1); }
-void Bots_Spawned(int c) { GetClientAbsOrigin(c, g_BotPos[c]); g_BotStill[c] = GetGameTime(); g_BotNextGoal[c] = GetGameTime() + 0.2; }
+void Bot_Go(int c, const float p[3]) { Human_Go(c, p); if (g_hMoveTo != null) SDKCall(g_hMoveTo, c, p, 1); }
+void Bots_Spawned(int c) { GetClientAbsOrigin(c, g_BotPos[c]); g_BotStill[c] = GetGameTime(); g_BotNextGoal[c] = GetGameTime() + 0.2; Human_Spawned(c); }
 
 /* Once per second. */
 void Bots_Think()
@@ -88,6 +88,7 @@ void Bots_Think()
         }
         if (g_State != ST_LIVE || busy || now < g_BotNextGoal[c]) continue;
         if (g_Mode == MODE_TDM) {                                     // patrol: always towards ground nobody has covered lately; the core first in the large layout
+            if (Human_Plan(c, now)) continue;
             Bot_Wander(c, g_Large && c % 3 != 0); g_BotNextGoal[c] = now + GetRandomFloat(4.0, 7.0); continue;
         }
         if (float(c * 37 % 100) >= cvBotObjective.FloatValue * 100.0) continue;
@@ -105,6 +106,7 @@ static void Bot_Wander(int c, bool core = false)
         float s = -FloatMin(now - g_PatVisited[i], 40.0) + (d > 900.0 ? (d - 900.0) * 0.04 : 0.0), near = 9999.0;
         for (int o = 1; o <= MaxClients; o++) if (IsClientInGame(o) && IsPlayerAlive(o) && GetClientTeam(o) == 5 - team) { float q[3]; GetClientAbsOrigin(o, q); q[0] -= g_PatPos[i][0]; q[1] -= g_PatPos[i][1]; near = FloatMin(near, SquareRoot(q[0] * q[0] + q[1] * q[1])); }
         if (near < 700.0) s -= 18.0;                                  // ground the enemy is close to: like following gunfire on the radar
+        s += Human_Taste(c, i, g_PatPos[i]);
         if (s < bs) { bs = s; best = i; }
     }
     if (best >= 0) { g_PatVisited[best] = now; Bot_Go(c, g_PatPos[best]); }

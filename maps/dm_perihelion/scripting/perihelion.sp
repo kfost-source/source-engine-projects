@@ -33,6 +33,7 @@ int g_FrN, g_FrLate, g_FrBad; float g_FrLast, g_FrMax, g_FrSince;   // real time
 #include "perihelion/mode_dom.sp"
 #include "perihelion/mode_hardpoint.sp"
 #include "perihelion/bots.sp"
+#include "perihelion/human.sp"
 #include "perihelion/loadout.sp"
 #include "perihelion/hud.sp"
 #include "perihelion/vote.sp"
@@ -178,7 +179,7 @@ public void OnEntityCreated(int ent, const char[] cls) { if (ent > 0) Killcam_En
 public void OnEntityDestroyed(int ent) { Killcam_EntityDestroyed(ent); }
 public void OnClientPutInServer(int c)
 {
-    SDKHook(c, SDKHook_OnTakeDamage, Hook_Damage); SDKHook(c, SDKHook_WeaponDropPost, Hook_Drop);
+    Human_Leave(c); SDKHook(c, SDKHook_OnTakeDamage, Hook_Damage); SDKHook(c, SDKHook_WeaponDropPost, Hook_Drop);
     if (!IsFakeClient(c) && !AreClientCookiesCached(c)) Loadout_Connect(c);
     g_RespawnAt[c] = g_ProtectUntil[c] = 0.0; g_EdShow[c] = false;
 }
@@ -196,7 +197,7 @@ void Protect(int c, float secs)
     g_ProtectUntil[c] = secs > 0.0 ? GetGameTime() + secs : 0.0;
     SetEntityRenderColor(c, 255, secs > 0.0 ? 214 : 255, secs > 0.0 ? 110 : 255, 255);
 }
-public void Ev_Fire(Event e, const char[] n, bool nb) { int c = GetClientOfUserId(e.GetInt("userid")); if (c && g_ProtectUntil[c] > 0.0) Protect(c, 0.0); }
+public void Ev_Fire(Event e, const char[] n, bool nb) { int c = GetClientOfUserId(e.GetInt("userid")); if (!c) return; if (g_ProtectUntil[c] > 0.0) Protect(c, 0.0); if (IsPlayerAlive(c)) Human_Fire(c); }
 float CleanDelay() { return FloatMax(3.0, 11.0 - 0.2 * float(TeamPlayers())); }     // 8.6 s at 12 players, 3 s from 40
 public void Hook_Drop(int c, int w) { if (w > MaxClients && IsValidEntity(w)) CreateTimer(CleanDelay(), Timer_Weapon, EntIndexToEntRef(w), TIMER_FLAG_NO_MAPCHANGE); }
 public Action Timer_Weapon(Handle t, int ref) { int w = EntRefToEntIndex(ref); if (w > 0 && GetEntPropEnt(w, Prop_Send, "m_hOwnerEntity") == -1) RemoveEntity(w); return Plugin_Stop; }
@@ -215,7 +216,7 @@ public void Ev_Death(Event e, const char[] n, bool nb)
     char w[32]; e.GetString("weapon", w, sizeof(w));
     if (!v) return;
     g_DiedAt[v] = GetGameTime(); g_RespawnAt[v] = g_DiedAt[v] + cvRespawn.FloatValue;
-    Stats_Death(v, k, w, e.GetBool("headshot")); Spawns_Death(v);
+    Stats_Death(v, k, w, e.GetBool("headshot")); Spawns_Death(v); if (IsFakeClient(v)) Human_Died(v, k);
     RequestFrame(NextFrame_Ragdoll, e.GetInt("userid"));
     if (g_State != ST_LIVE) return;
     Killcam_Death(v, k, w);
@@ -286,6 +287,7 @@ public void OnGameFrame()
 }
 public Action OnPlayerRunCmd(int c, int &buttons, int &impulse, float vel[3], float ang[3], int &weapon, int &sub, int &cmd, int &tick, int &seed, int mouse[2])
 {
+    if (IsFakeClient(c)) return IsPlayerAlive(c) && Human_Cmd(c, buttons, vel, ang) ? Plugin_Changed : Plugin_Continue;
     if (g_Kc[c].active && (buttons & IN_USE)) Killcam_Use(c);
     return Plugin_Continue;
 }
@@ -297,7 +299,8 @@ public Action Cmd_Kc(int a)
     for (int i = 0; i < KC_MAXGHOSTS; i++) { if (g_GhostViewer[i]) g++; if (EntRefToEntIndex(g_GhostEnt[i]) != INVALID_ENT_REFERENCE) made++; }
     for (int c = 1; c <= MaxClients; c++) { seen += g_KcSeen[c]; if (g_Kc[c].active) views++; if (IsClientInGame(c)) { t[GetClientTeam(c)]++; if (IsPlayerAlive(c)) alive++; } }
     PrintToServer("killcams running %d (counter %d), ghosts in use %d, pooled %d, killcams served %d, watchdog rescues %d, edicts %d", views, g_KcActive, g, made, seen, g_Rescues, GetEntityCount());
-    PrintToServer("state %d mode %s layout %s score %d:%d, teams %d v %d (%d alive), spawns %d (in view %d, fallback %d), idle %d, relocated %d, closed nav areas %d, settings %d", g_State, MODE_KEY[g_Mode], g_Large ? "large" : "small", g_Score[2], g_Score[3], t[2], t[3], alive, g_SpPicks, g_SpInView, g_SpFallback, g_BotIdle, g_BotRelocated, g_NavClosed, g_Settings);
+    PrintToServer("state %d mode %s layout %s score %d:%d, teams %d v %d (%d alive), spawns %d (in view %d, fallback %d), idle %d, relocated %d, closed nav areas %d, settings %d, bots fell back %d, looked at shots %d, held %d, went along %d, chased %d, circled %d, kept the angle %d", g_State, MODE_KEY[g_Mode], g_Large ? "large" : "small", g_Score[2], g_Score[3], t[2], t[3], alive, g_SpPicks, g_SpInView, g_SpFallback, g_BotIdle, g_BotRelocated, g_NavClosed, g_Settings, g_HuCount[0], g_HuCount[1], g_HuCount[2], g_HuCount[3], g_HuCount[4], g_HuCount[5], g_HuCount[6]);
+    char hu[160]; for (int i = 0; i < sizeof(g_HuTick); i++) Format(hu, sizeof(hu), "%s %d", hu, g_HuTick[i]); PrintToServer("human ticks%s", hu);
     return Plugin_Handled;
 }
 public Action Cmd_Perf(int a)

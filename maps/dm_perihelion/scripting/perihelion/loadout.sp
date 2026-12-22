@@ -53,6 +53,8 @@ void Loadout_Give(int c)
     for (int s = 0; s < 5; s++) while ((w = GetPlayerWeaponSlot(c, s)) != -1) { RemovePlayerItem(c, w); RemoveEntity(w); }
     if (IsFakeClient(c)) {                                            // rifles most often, one bot in eight with a scoped rifle
         int r = GetRandomInt(0, 99);
+        int hu = Human_On(c) ? Human_Persona(c) : -1;                 // temperament shows in the choice of weapon
+        if (hu == P_RUSHER && r < 60) r = 52 + r % 35; else if (hu == P_MARKSMAN && r < 55) r = 87 + r % 10; else if (hu == P_ANCHOR && r < 12) r = 97; else if (hu >= 0 && hu != P_MARKSMAN && r >= 87 && r < 97 && r % 3) r = GetRandomInt(0, 77);
         g_Load[c][0] = r < 52 ? GetRandomInt(0, 5) : r < 78 ? GetRandomInt(6, 10) : r < 87 ? GetRandomInt(11, 12) : r < 97 ? GetRandomInt(13, 14) : 15;
         g_Load[c][1] = GetRandomInt(0, sizeof(SEC) - 1); g_Load[c][2] = GetRandomInt(0, 3);
     }

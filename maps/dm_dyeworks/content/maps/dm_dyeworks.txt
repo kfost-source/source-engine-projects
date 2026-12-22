@@ -1,0 +1,8 @@
+DYEWORKS
+A walled cloth-dyeing yard at the edge of town.
+
+Terrorists start in the west hall, Counter-Terrorists in the east hall. There is no objective: wipe out the other team.
+
+- Boiling House (north-west) and Drying Loft (south-east): two floors each, with stairs, windows and a hoist hole to drop through.
+- Colour Tower (centre): open arches below, a room above. Footbridges join it to both buildings.
+- Red Court and Blue Court: dye vats and hanging cloth. Cloth hides you, but it does not stop bullets.

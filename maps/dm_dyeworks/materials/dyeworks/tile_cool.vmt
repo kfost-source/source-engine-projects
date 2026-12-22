@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "dyeworks/tile_cool"
+	"$surfaceprop" "tile"
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[.10 .10 .10]"
+}

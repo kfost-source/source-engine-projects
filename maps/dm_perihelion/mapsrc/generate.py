@@ -442,8 +442,8 @@ def open_areas():
         M.detail(box(x - 56, y - 44, DECK, x - 50, y + 44, DECK + 96, P['block'] if GREY else R('awning_teal' if x < 400 else 'awning_orange', .125)), box(x + 50, y - 44, DECK, x + 56, y + 44, DECK + 96, P['block'] if GREY else R('awning_teal' if x < 400 else 'awning_orange', .125)),
                  box(x - 60, y - 48, DECK + 96, x + 60, y + 48, DECK + 102, P['roof'] if GREY else R('awning_teal' if x < 400 else 'awning_orange')))
     rail(-90, 400, -8, 408, DECK, 36); rail(136, 400, 164, 408, DECK, 36); rail(252, 400, 300, 408, DECK, 36); rail(380, 400, 512, 408, DECK, 36); rail(640, 430, 750, 438, DECK, 36)
-    cover(-60, 600, DECK, 40, 90, 44); cover(200, 560, DECK, 40, 60, 40); cover(860, 560, DECK, 60, 44, 104)
-    cover(900, 690, DECK, 60, 60, 40)
+    cover(-60, 600, DECK, 40, 90, 44); cover(200, 560, DECK, 40, 60, 40); cover(860, 542, DECK, 60, 80, 104, kind='booth')
+    cover(900, 690, DECK, 64, 64, 116, kind='kiosk')      # too tall to stand on: from up there one saw the whole plaza and into the yard
     # service alley
     b = mats(P['block'], top=P['roof'])
     M.add(box(-120, -576, 0, 160, -400, 168, b), box(-700, -CY, 0, -280, -576, 168, b))
@@ -451,9 +451,9 @@ def open_areas():
     M.add(wall('x', -432, -400, -640, -160, 0, 120, b, [(-280, -160, 0, 120), (-520, -400, 0, 120)]))
     M.add(box(-120, -576, 168, 160, -400, SKY, CLIP), box(-700, -CY, 168, -280, -576, SKY, CLIP))
     cover(60, -716, 0, 64, 48, 56); cover(-60, -610, 0, 48, 48, 44)
-    cover(-340, -470, 0, 48, 40, 48); cover(-620, -548, 0, 64, 40, 48); cover(-860, -520, 0, 56, 56, 56); cover(-860, -520, 56, 56, 56, 56); cover(-780, -565, 0, 56, 112, 56); cover(-780, -565, 56, 56, 112, 56); cover(500, -700, 0, 64, 64, 56)
+    cover(-340, -470, 0, 48, 40, 48); cover(-620, -548, 0, 64, 40, 56); cover(-620, -548, 56, 64, 40, 56); cover(-860, -520, 0, 56, 56, 56); cover(-860, -520, 56, 56, 56, 56); cover(-780, -565, 0, 56, 112, 56); cover(-780, -565, 56, 56, 112, 56); cover(500, -700, 0, 64, 64, 56)
     # aprons
-    cover(-820, -300, 0, 90, 70, 128, 25); cover(820, 285, 0, 90, 70, 128, 25)
+    cover(-820, -315, 0, 90, 104, 128, 25); cover(820, 285, 0, 90, 70, 128, 25)
 
 
 def spawn_areas():

@@ -26,6 +26,7 @@ public void OnPluginStart()
     RegServerCmd("pt_blocked", Cmd_Blocked, "pt_blocked: nav areas the engine treats as blocked");
     RegServerCmd("pt_stand", Cmd_Stand, "pt_stand <points file> <out file>: 0 no room, 1 crouching only, 2 standing");
     RegServerCmd("pt_put", Cmd_Put, "pt_put <team> <n> <x> <y> <z>: n living bots of the team stand there, the rest of the team is parked at its first position of the match");
+    RegServerCmd("pt_admin", Cmd_Admin, "pt_admin: give the human admin rights until they leave");
     RegServerCmd("pt_trace", Cmd_Trace, "pt_trace <ticks>: log the inputs of one roaming bot");
     RegServerCmd("pt_habits", Cmd_Habits, "pt_habits: how the bots have been moving since the last call");
     RegServerCmd("pt_give", Cmd_Give, "pt_give <userid> <weapon>");
@@ -122,6 +123,8 @@ public Action Cmd_Human(int a)
     int h = Human();
     if (!h) { PrintToServer("none"); return Plugin_Handled; }
     float o[3]; GetClientAbsOrigin(h, o);
+    char ws[200]; for (int k = 0; k < 5; k++) { int w = GetPlayerWeaponSlot(h, k); if (w > 0) { char n[32]; GetEntityClassname(w, n, sizeof(n)); Format(ws, sizeof(ws), "%s %s", ws, n[7]); } }
+    PrintToServer("weapons%s", ws);
     PrintToServer("alive=%d team=%d hp=%d pos=%.0f %.0f %.0f obs=%d view=%d time=%.2f", IsPlayerAlive(h), GetClientTeam(h), GetClientHealth(h), o[0], o[1], o[2], GetEntProp(h, Prop_Send, "m_iObserverMode"), GetEntPropEnt(h, Prop_Data, "m_hViewEntity"), GetGameTime());
     return Plugin_Handled;
 }
@@ -234,3 +237,5 @@ public Action Cmd_Habits(int a)
 }
 
 public Action Cmd_Trace(int a) { char x[8]; GetCmdArg(1, x, sizeof(x)); g_hTrace = StringToInt(x); for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c) && IsFakeClient(c) && IsPlayerAlive(c)) { g_hTraceC = c; break; } return Plugin_Handled; }
+
+public Action Cmd_Admin(int a) { int h = Human(); if (h) SetUserFlagBits(h, ADMFLAG_ROOT); return Plugin_Handled; }

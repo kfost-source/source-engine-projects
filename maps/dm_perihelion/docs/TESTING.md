@@ -34,6 +34,8 @@ Run in a separate copy of the game client, 1 player and 11 bots.
 | Respawn delay on the shipped build, 38 bots and 4 player deaths | bots 2.93 to 2.95 s, player 3.01 s |
 | Everyone alive has a main weapon | yes in every sample |
 | A gun picked up is kept after dying | yes (AWP) |
+| Buying as a player, both teams | rifles, pistols and grenades bought at the start, straight after respawning away from the spawn area, and 107 s into the round |
+| Money | $16,000 after each respawn |
 | Entities after several minutes | about 180 to 200, not growing |
 | Script errors | none |
 | Round setting after starting another map, and after leaving to the menu | back to 0 both times |

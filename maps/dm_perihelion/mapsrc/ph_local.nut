@@ -1,6 +1,8 @@
 // dm_perihelion without the server mod: the map itself respawns everyone 3 seconds after death, so it plays as a deathmatch in a plain
 // local game. With the Perihelion plugin loaded this does nothing. generate.py puts the core spawn points into PH_POINTS.
 PH_DELAY <- 3.0
+PH_MONEY <- 16000
+PH_CLOCK <- 3600                                                       // seconds shown on the round clock
 PH_POINTS <- [/*POINTS*/]
 PH_GUNS <- {weapon_ak47 = ["ammo_762mm", 3], weapon_m4a1 = ["ammo_556mm", 3], weapon_galil = ["ammo_556mm", 3], weapon_famas = ["ammo_556mm", 3], weapon_sg552 = ["ammo_556mm", 3], weapon_aug = ["ammo_762mm", 3],
     weapon_mp5navy = ["ammo_9mm", 4], weapon_p90 = ["ammo_57mm", 2], weapon_ump45 = ["ammo_45acp", 8], weapon_m3 = ["ammo_buckshot", 4], weapon_xm1014 = ["ammo_buckshot", 4], weapon_scout = ["ammo_762mm", 2],
@@ -14,6 +16,7 @@ PH_Loose <- {}     // dropped weapon -> when it was first seen lying around
 PH_Taken <- {}     // spawn point -> when it was last used
 PH_Clean <- 0.0
 PH_Look <- 0.0
+PH_Shop <- 0.0
 PH_Cmd <- null
 
 function PH_Rounds(ignore) { if (PH_Cmd != null && PH_Cmd.IsValid()) PH_Cmd.AcceptInput("Command", "mp_ignore_round_win_conditions " + ignore, null, null) }
@@ -49,7 +52,7 @@ function PH_Arm(p, i)                                                  // people
     local gun = !IsPlayerABot(p) && i in PH_Kept ? PH_Kept[i] : PH_RANDOM[RandomInt(0, PH_RANDOM.len() - 1)], t = {spawnflags = 1}
     t[gun] <- 1; t[PH_GUNS[gun][0]] <- PH_GUNS[gun][1]
     if (PH_Weapon(p) == null) { local e = SpawnEntityFromTable("game_player_equip", t); e.AcceptInput("Use", "", p, p); e.Destroy() }
-    NetProps.SetPropInt(p, "m_ArmorValue", 100); NetProps.SetPropInt(p, "m_bHasHelmet", 1)
+    NetProps.SetPropInt(p, "m_iAccount", PH_MONEY); NetProps.SetPropInt(p, "m_ArmorValue", 100); NetProps.SetPropInt(p, "m_bHasHelmet", 1)
 }
 function PH_Respawn(p, i)
 {
@@ -57,6 +60,15 @@ function PH_Respawn(p, i)
     NetProps.SetPropInt(p, "m_iPlayerState", 0); p.DispatchSpawn()
     if (!p.IsAlive()) return
     if (s != null) { PH_Taken[s.n] <- Time(); p.SetOrigin(s.pos); p.SnapEyeAngles(QAngle(0, s.yaw, 0)); p.SetVelocity(Vector(0, 0, 0)) }
+}
+// Buying normally stops 90 seconds into a round. Moving the start of the round forward keeps the shop open; shortening the round by the same
+// amount keeps the clock running evenly.
+function PH_KeepShopOpen(now)
+{
+    local g = Entities.FindByClassname(null, "cs_gamerules"); if (g == null) return
+    local end = NetProps.GetPropFloat(g, "m_fRoundStartTime") + NetProps.GetPropInt(g, "m_iRoundTime")
+    if (end - now < 300.0 || end - now > PH_CLOCK) end = now + PH_CLOCK
+    NetProps.SetPropFloat(g, "m_fRoundStartTime", now); NetProps.SetPropInt(g, "m_iRoundTime", (end - now).tointeger())
 }
 function PH_Tidy()                                                     // rounds never end, so nothing else would clear dropped weapons
 {
@@ -83,6 +95,7 @@ function PH_Think()
         if (!(i in PH_Died)) PH_Died[i] <- now
         else if (now - PH_Died[i] >= PH_DELAY - 0.008) PH_Respawn(p, i)
     }
+    if (now > PH_Shop) { PH_Shop = now + 20.0; PH_KeepShopOpen(now) }
     if (now > PH_Clean) { PH_Clean = now + 2.0; PH_Tidy() }
     return 0.015
 }

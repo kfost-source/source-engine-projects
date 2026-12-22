@@ -605,7 +605,7 @@ def entities():
         for x, y, a in L: M.ent(cls, (x, y, 2), (0, a, 0))
     # for a plain local game without the plugin, which removes these
     M.ent('logic_script', (0, 0, 320), targetname='ph_local', vscripts='ph_local', thinkfunction='PH_Think')
-    M.ent('func_buyzone', solids=[box(-1000, -110, 0, -640, 560, 120, TRIGGER)], TeamNum='2'); M.ent('func_buyzone', solids=[box(640, -560, 0, 1000, 110, 120, TRIGGER)], TeamNum='3')
+    for t in '23': M.ent('func_buyzone', solids=[box(-1016, -766, -100, 1016, 766, 330, TRIGGER)], TeamNum=t)      # a zone serves one team only; players respawn all over, so both cover the whole core
     M.ent('light_environment', (0, 0, 700), (0, 215, 0), pitch='-27', _light='255 190 122 760', _ambient='156 162 198 340',
           _lightHDR='-1 -1 -1 1', _lightscaleHDR='1', _ambientHDR='-1 -1 -1 1', _AmbientScaleHDR='1', SunSpreadAngle='2')
     M.ent('shadow_control', (0, 0, 690), (24, 215, 0), color='92 88 104', distance='90')

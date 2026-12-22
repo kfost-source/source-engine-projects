@@ -144,4 +144,4 @@ Saving writes `addons/sourcemod/configs/perihelion/<map>.cfg`. For this map `map
 | `tools/` | compile, server, client, test and measuring scripts |
 | `docs/TESTING.md` | every test with its measured result |
 
-`build/map/dm_perihelion.vmf` opens in Hammer. `tools/env.sh` holds the paths to the game, the compile tools and Proton.
+`mapsrc/dm_perihelion.vmf` opens in Hammer. It is written by `generate.py`, so the next build replaces changes made in it. `tools/env.sh` holds the paths to the game, the compile tools and Proton.

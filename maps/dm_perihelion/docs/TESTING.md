@@ -18,11 +18,11 @@ Measured by tracing player hulls and bullet lines between every standing point i
 
 | Target | Result |
 |---|---|
-| Travel to the centre within 5 % for both teams | 4.36 s from the garden, 4.50 s from the yard: 3 % apart |
-| No upper window or roof can hit a player in a spawn area | 0 open lines of 135,315 to the garden and 128,340 to the yard |
-| No sightline between the spawn areas | 0 open lines of 8,924 |
-| Most fights at 300 to 900 units | 57 % of open lines are in that range, median 503, nine in ten under 1,009 |
-| One sightline of about 1500 units | 99 % are under 1,414. A few slivers are longer, the longest 2,136, so this target is slightly missed |
+| Travel to the centre within 5 % for both teams | Near side of the car: 4.27 s from the garden, 4.47 s from the yard, 4.7 % apart. Into the middle of the car: 4.51 s and 4.76 s, 5.5 % apart, so slightly over |
+| No upper window or roof can hit a player in a spawn area | 0 open lines of 5,580,036 to the garden and 5,362,632 to the yard, tested every 16 units for crouching, standing and jumping shooters (`tools/sightfine.py`). An earlier version of this table also said 0, from points 48 units apart; the fine test then found 12 thin lines into the garden and 128 into the yard, which are now closed |
+| No sightline between the spawn areas | 0 open lines of 8,170 |
+| Most fights at 300 to 900 units | 59 % of open lines are in that range, median 511, nine in ten under 1,003 |
+| One sightline of about 1500 units | 99 % are under 1,458. A few slivers are longer, the longest 2,144, so this target is slightly missed |
 | Stairs can be walked upright | yes on both, no crouch-only stretch |
 | No lane more than 2 s from another | Met next to the plaza: from the deck or the alley, 90 % of positions reach it within 1.7 s (median 0.8 s). Not met between the two outer lanes: deck to alley takes 4.0 s, alley to deck 4.4 s (medians), because the plaza lies between them |
 
@@ -30,10 +30,39 @@ Measured by tracing player hulls and bullet lines between every standing point i
 
 | Check | Result |
 |---|---|
-| Compile | `vbsp`, `vvis` full, `vrad -final -both`: no leak, 25.1 MB before and 26.4 MB after the reflections were baked |
+| Compile | `vbsp`, `vvis` full, `vrad -final -both`: no leak, 25.1 MB before and 25.7 MB after the reflections were baked |
 | Reflections | 28 cubemaps, LDR and HDR |
-| Crash sweep: the real client looks in eight directions from 237 places on both layouts | 1,896 views, 0 crashes |
+| Crash sweep: the real client looks in eight directions from 236 places on both layouts | 1,888 views, 0 crashes |
 | Copy in the installed game | the map and its nav mesh, both identical to the build |
+
+### Every room, on foot
+
+`tools/roomwalk.py`: the real client is placed outside each opening and walks through it with its own keys, once inwards and once outwards.
+
+| Room | Ways in walked | Ways out walked |
+|---|---|---|
+| Lodge down: lobby | 3 | 4 |
+| Lodge down: laundry | 4 | 4 |
+| Lodge down: guest room 1 | 2 | 2 |
+| Lodge down: guest room 2 | 3 | 3 |
+| Lodge up: manager's flat | 2 | 2 |
+| Lodge up: guest room 3 | 2 | 2 |
+| Lodge up: guest room 4 | 3 | 3 |
+| Lodge up: guest room 5 | 2 | 2 |
+| Diner down: dining room | 4 | 5 |
+| Diner down: kitchen | 4 | 4 |
+| Diner down: garage | 4 | 2 |
+| Diner up: lounge | 2 | 2 |
+| Diner up: storeroom | 3 | 3 |
+| Diner up: parts loft | 2 | 2 |
+
+| Climb that bots do not use | Result |
+|---|---|
+| Ice machine and drinks machine to the lodge walkway | done |
+| Garage ladder to the parts loft and lounge catwalk | done |
+| Car lift to the parts loft | done |
+
+Found and fixed on the way: a parapet closed the top of the garage ladder, a sofa stood against the walkway door of the manager's flat, and the kitchen's door to the yard led into a 78 wide corridor, where most jammed bots were found. The corridor is now 126 wide and the squeeze behind the door 84 instead of 54.
 
 ### Bot map and the monorail car
 
@@ -46,7 +75,7 @@ The game's nav generator walks straight through brushes that can be toggled, so 
 | Nav areas on its roof | 2 | 19 |
 
 A second fault: the generator also drew links for drops and climbs that no player can make, such as from the parts loft through its parapet into the garage. Bots followed them and stood at the edge.
-`tools/navlinks.py` now tries every drop and climb in the running map with a player-sized hull. 25 were impossible and are removed, 353 remain, and every room and area can still be reached.
+`tools/navlinks.py` now tries every drop and climb in the running map with a player-sized hull. 24 were impossible or nearly so and are removed, and every room and area can still be reached. It also removes links into places a bot could enter but not leave: two narrow gaps beside the car.
 
 ## Plain local game, no mod (map script)
 

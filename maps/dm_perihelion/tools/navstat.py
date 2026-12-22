@@ -114,7 +114,7 @@ def main():
     lost = [a for a in A.values() if a.id not in full]; lost.sort(key=lambda a: -(a.x1 - a.x0) * (a.y1 - a.y0)); print('unreachable, largest:', [tuple(map(round, a.c())) for a in lost[:8]])
     sp = 250.0
     for nm, tgt in (('centre west', (-130, 0, -64)), ('centre east', (130, 0, -64)), ('car middle', (0, 0, -36))):
-        a, b = path(A, T, tgt, avoid=CORE), path(A, C, tgt, avoid=CORE); print(f'{nm:12s} lodge {a and round(a[0] / sp, 2)} s, diner {b and round(b[0] / sp, 2)} s')
+        G = {i: A[i] for i in full}; a, b = path(G, T, tgt, avoid=CORE), path(G, C, tgt, avoid=CORE); print(f'{nm:12s} lodge {a and round(a[0] / sp, 2)} s, diner {b and round(b[0] / sp, 2)} s')
     if len(sys.argv) > 7:
         v = list(map(float, sys.argv[2:8])); q = path(A, v[:3], v[3:], avoid=CORE); print(q and (round(q[0] / sp, 2), [tuple(map(round, k)) for k in q[1]])); return
     for k, v in list(ROOMS.items()) + list(RINGS.items()):

@@ -123,7 +123,7 @@ def rail(x0, y0, x1, y1, z, h=38, mat=None):
     if not GREY and h == 38: M.detail(box(x0 - 1, y0 - 1, z + h, x1 + 1, y1 + 1, z + h + 3, R('trim_cream')))
 
 
-KIND = {(-860, -520): 'crate', (-780, -565): 'crate', (-300, 80): 'ice', (-300, 118): 'vending', (-600, 520): 'bed', (-440, 530): 'drawers', (-350, 530): 'bed', (-604, 285): 'washer', (-440, 286): 'washer', (-436, 60): 'sofa', (-596, 230): 'bed', (-600, 500): 'bed',
+KIND = {(-860, -520): 'crate', (-780, -565): 'crate', (-300, 80): 'ice', (-300, 118): 'vending', (-600, 520): 'bed', (-440, 530): 'drawers', (-350, 530): 'bed', (-604, 285): 'washer', (-440, 286): 'washer', (-500, 101): 'sofa', (-596, 230): 'bed', (-600, 500): 'bed',
         (-200, 520): 'drawers', (210, -455): 'toolchest', (400, -470): 'toolchest', (500, -420): 'counter', (480, -540): 'cabinet', (474, -300): 'crate', (490, -30): 'round', (150, 1090): 'stock', (-560, 1000): 'stock', (860, 1080): 'stock',
         (1250, 1050): 'stock', (-1330, 160): 'car', (-1250, -120): 'car', (-1200, 860): 'car', (-1400, -600): 'crate', (1436, 180): 'truck', (1300, -350): 'truck', (1220, -900): 'truck', (1250, 620): 'crate', (1600, -150): 'crate',
         (-800, -1130): 'rock', (-150, -1120): 'rock', (520, -1140): 'rock', (620, -880): 'rock', (-1250, -870): 'rock', (-480, -870): 'rock', (100, -880): 'rock', (200, 560): 'lounger', (860, 560): 'booth', (-820, -300): 'kiosk', (820, 285): 'kiosk', (-723, 222): 'screen', (-310, 205): 'screen', (723, -250): 'screen', (715, 218): 'screen', (657, 175): 'screen', (716, 354): 'booth', (560, -201): "screen", (679, -200): 'screen', (-706, -368): 'booth', (-715, -218): 'screen', (-60, 600): 'planter'}
@@ -324,7 +324,7 @@ def lodge():
     # furniture stand-ins
     cover(-600, 520, 0, 36, 40, 24); cover(-440, 300 + 230, 0, 40, 28, 40); cover(-350, 530, 0, 90, 28, 24)
     cover(-604, 285, 0, 40, 34, 40); cover(-440, 286, 0, 44, 32, 40)
-    cover(-436, 60, FF, 36, 70, 36); cover(-596, 230, FF, 40, 60, 24); cover(-600, 500, FF, 40, 80, 24); cover(-200, 520, FF, 44, 40, 24)
+    cover(-500, 101, FF, 36, 70, 36, 90); cover(-596, 230, FF, 40, 60, 24); cover(-600, 500, FF, 40, 80, 24); cover(-200, 520, FF, 44, 40, 24)
     M.add(box(X0, Y0, ROOF, X1 + 80, Y1, SKY, CLIP), box(X1 + 80, NY - 80, ROOF, NX, Y1, SKY, CLIP))
     for x, y in ((-520, 0), (-520, 196), (-520, 410), (-280, 450)):
         lamp(x, y, CEIL - 12); lamp(x, y, UCEIL - 14)
@@ -355,12 +355,12 @@ def diner():
     M.add(wall('y', KX0, KX0 + 16, KY0, -198, 0, UCEIL, mats(wi, w=w),
                [(-316, -252, 0, DOOR), (-440, -376, 0, DOOR), (-544, -480, FF, FF + DOOR)]))
     M.add(wall('x', KY0, KY0 + 16, KX0 + 16, KX1 - 16, 0, UCEIL, mats(wi, s=w), [(-0, -0, 0, 0)]))
-    M.add(slab(KX0 + 16, KY0 + 16, KX1 - 16, -186, CEIL, FF, fm, [(560, -456, KX1 - 16, -306)]))
+    M.add(slab(KX0 + 16, KY0 + 16, KX1 - 16, -186, CEIL, FF, fm, [(560, -492, KX1 - 16, -342)]))
     M.add(box(570, -186, CEIL, KX1 - 16, -160, FF, fm))
     M.add(box(KX0, KY0, UCEIL, KX1, -190, ROOF, mats(w, top=P['roof'], bottom=wi)))
     M.add(box(570, -190, UCEIL, KX1, -128, ROOF, mats(w, top=P['roof'], bottom=wi)))
-    stairs(560, -456, KX1 - 16, -286, 0, FF, 's', P['step'])
-    rail(556, -440, 560, -306, FF); rail(556, -306, KX1 - 16, -302, FF)
+    stairs(560, -492, KX1 - 16, -322, 0, FF, 's', P['step'])
+    rail(556, -476, 560, -342, FF); rail(556, -342, KX1 - 16, -338, FF)
     # garage: full height, loft along the south and east walls
     GX0, GX1 = 160, 440
     M.add(wall('y', GX0, GX0 + 16, KY0, KY1, 0, UCEIL, mats(gw), [(-552, -484, FF + 30, FF + 96)]))
@@ -369,20 +369,20 @@ def diner():
     M.add(wall('x', KY0, KY0 + 16, GX0 + 16, GX1, 0, UCEIL, mats(gw), [(190, 290, 0, 104), (366, 430, 0, DOOR)]))
     M.add(box(GX0, KY0, UCEIL, GX1, KY1, ROOF, mats(gw, top=P['roof'])))
     M.add(box(GX0 + 16, KY0 + 16, CEIL, GX1, -480, FF, fm), box(360, -480, CEIL, GX1, KY1 - 16, FF, fm))
-    rail(GX0 + 16, -484, 300, -480, FF); rail(360, -384, 364, -228, FF); rail(360, -192, 364, KY1 - 16, FF)
-    # ladder up to the loft edge, through a gap in the parapet
+    rail(GX0 + 16, -484, 300, -480, FF); rail(360, -384, 364, KY1 - 16, FF)
+    # ladder up to the loft edge, through a gap in the catwalk's parapet
     lm_ = P['step'] if GREY else R('hazard')
     M.detail(*[box(355, y, 0, 359, y + 3, FF, lm_) for y in (-226, -197)], *[box(356, -223, z, 358, -197, z + 2, lm_) for z in range(10, FF - 6, 14)])
     M.add(box(351, -226, 0, 360, -194, FF + 4, 'TOOLS/TOOLSINVISIBLELADDER'))
     # catwalk from the loft to the lounge
-    M.add(box(366, KY1, CEIL, KX0, -176, FF, fm)); rail(366, KY1, 370, -200, FF)
+    M.add(box(366, KY1, CEIL, KX0, -176, FF, fm)); rail(366, KY1, 370, -238, FF)
     # breakable shutter to the alley and the two-stage lift
     M.ent('func_breakable', solids=[box(190, KY0 + 4, 0, 290, KY0 + 12, 104, P['gate'] if GREY else R('shutter'))], targetname='ph_shutter', health='60', material='2', spawnflags='0')
     lift = M.ent('func_door', solids=[box(302, -478, 1, 358, -400, 8, P['step'] if GREY else R('hazard'))], targetname='ph_lift', movedir='-90 0 0', speed='70', wait='4', lip='-121',
                  spawnflags=str(1024 + 256), dmg='0', noise1='')
     # climbing crates by the lounge drop
     M.detail(ring(cx, cy, 80, 96, 0, 40, P['cover'] if GREY else mats(R('chrome_band'), top=R('vinyl_red')), 8, 150, 270))
-    cover(210, -455, 0, 48, 90, 48); cover(400, -470, 0, 40, 30, 40); cover(500, -420, 0, 40, 90, 38); cover(480, -540, FF, 40, 24, 48); cover(560, -201, 0, 10, 62, 112)
+    cover(210, -455, 0, 48, 90, 48); cover(400, -470, 0, 40, 30, 40); cover(500, -420, 0, 40, 90, 38); cover(480, -540, FF, 40, 24, 48); cover(560, -202, 0, 10, 78, 118)
     cover(474, -300, FF, 36, 60, 48); cover(cx, cy, FF, 70, 70, 30, 45)
     M.add(cylinder(cx, cy, DR + 8, ROOF, SKY, CLIP, 24, 0), box(GX0, KY0, ROOF, KX1, KY1, SKY, CLIP), box(KX0, KY1, ROOF, KX1, -128, SKY, CLIP))
     for x, y in ((540, -230), (500, -470), (cx, cy)): lamp(x, y, CEIL - 12, '220 236 255'); lamp(x, y, UCEIL - 14, '255 190 170')
@@ -460,16 +460,16 @@ def spawn_areas():
     global FRAME_TEX; FRAME_TEX = 'trim_cream'
     cw = P['core_wall']
     # cactus garden
-    M.add(wall('x', -136, -120, -CX, -640, 0, 184, cw, [(-770, -660, 0, 108)]))
+    M.add(wall('x', -136, -120, -CX, -640, 0, 184, cw, [(-770, -660, 0, 96)]), box(-656, -152, 0, -640, -136, 184, cw))        # the fin stops a line from the diner's upper floor past the corner
     M.add(wall('x', 544, 560, -CX, -640, 0, 184, cw, [(-960, -800, 0, 108)]))
     M.detail(box(-1000, 60, 140, -800, 420, 146, P['roof'] if GREY else R('awning_teal')), [box(x - 4, y - 4, 0, x + 4, y + 4, 140, P['side']) for x in (-804,) for y in (66, 414)])
     cover(-723, 222, 0, 10, 132, 124)                        # each screen stands 77 off its door, so two players can pass; screens the laundry door: its two doors line up with the diner
     cover(-690, 420, 0, 50, 50, 36); cover(-690, 40, 0, 50, 90, 36)
     # delivery yard
-    M.add(wall('x', 120, 136, 640, CX, 0, 184, cw, [(660, 770, 0, 108)]))
+    M.add(wall('x', 120, 136, 640, CX, 0, 184, cw, [(660, 770, 0, 96)]))
     M.add(wall('x', -560, -544, 640, CX, 0, 184, cw, [(800, 960, 0, 108)]))
     M.detail(box(800, -420, 140, 1000, -60, 146, P['roof'] if GREY else R('awning_red')), [box(804 - 4, y - 4, 0, 804 + 4, y + 4, 140, P['side']) for y in (-414, -66)])
-    cover(723, -250, 0, 10, 148, 120); cover(679, -200, 0, 78, 8, 112); cover(-706, -368, 0, 40, 40, 128); cover(715, 218, 0, 132, 10, 112); cover(657, 175, 0, 10, 78, 112); cover(716, 354, 0, 40, 40, 128); cover(-715, -218, 0, 132, 10, 112)
+    cover(771, -262, 0, 10, 172, 120); cover(703, -200, 0, 126, 8, 112); cover(-706, -368, 0, 40, 40, 128); cover(715, 218, 0, 132, 10, 112); cover(657, 175, 0, 10, 78, 112); cover(716, 354, 0, 40, 40, 128); cover(-715, -218, 0, 132, 10, 112)
     M.add(box(632, 56, 0, 656, 136, 184, cw))                 # closes the sliver between the round wall and the yard
     cover(766, -497, 0, 64, 64, 64); cover(700, -497, 0, 64, 48, 48)          # pushed to the wall: traffic both ways squeezes past the screen here
 

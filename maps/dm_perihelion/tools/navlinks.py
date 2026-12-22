@@ -41,6 +41,9 @@ for x in sorted(bad, key=lambda x: -x[0]):
     if F1 == F0 and B1 == B0: break
     F2, B2 = whole(cut - {x[3]})
     if len(F2) + len(B2) > len(F1) + len(B1): cut.discard(x[3]); kept += 1; print(f'  kept {x[1].id} -> {x[2].id}: the only way')
+# places a bot can enter but never leave: remove the way in
+F1, B1 = whole(cut); dead = {at for i, a in A.items() if i in B1 for b, at in zip(a.con, a.at) if b not in B1 and at not in cut}; ends = {b for i, a in A.items() if i in B1 for b in a.con if b not in B1}
+if dead: print(f'dead ends: {len(dead)} links into', [tuple(map(round, A[b].c())) for b in ends]); cut |= dead
 F1, B1 = whole(cut); print(f'reachable areas {len(F0)} before, {len(F1)} after; can get back {len(B0)} before, {len(B1)} after; {len(cut)} links to remove, {kept} kept')
 if '--fix' in sys.argv and cut:
     B = bytearray(open(f, 'rb').read())

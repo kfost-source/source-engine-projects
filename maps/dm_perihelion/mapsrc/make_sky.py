@@ -33,7 +33,7 @@ def sky(d):
         k = max(0, n - .56) * 2.6 * min(1, z * 5) * (1 - z * .6); col = lerp(col, (255, 222, 190) if s > -.2 else (246, 190, 180), min(.7, k))
     return col
 # image x to the right, y down, seen from inside; checked in game with "make_sky.py test"
-FACE = dict(rt=lambda a, b: (1, -a, b), lf=lambda a, b: (-1, a, b), bk=lambda a, b: (a, 1, b), ft=lambda a, b: (-a, -1, b), up=lambda a, b: (b, -a, 1) , dn=lambda a, b: (-b, -a, -1))
+FACE = dict(rt=lambda a, b: (1, -a, b), lf=lambda a, b: (-1, a, b), bk=lambda a, b: (a, 1, b), ft=lambda a, b: (-a, -1, b), up=lambda a, b: (-b, -a, 1), dn=lambda a, b: (-b, -a, -1))
 for k, fn in FACE.items():
     im = Image.new('RGB', (N, N)); px = []
     for j in range(N):

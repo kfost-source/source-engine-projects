@@ -9,7 +9,7 @@
 #pragma newdecls required
 #pragma dynamic 131072
 
-public Plugin myinfo = { name = "Perihelion Arcade", author = "dm_perihelion", description = "Continuous respawn modes with killcam", version = "0.2", url = "" };
+public Plugin myinfo = { name = "Perihelion Arcade", author = "dm_perihelion", description = "Continuous respawn modes with killcam", version = "1.0", url = "" };
 
 enum { MODE_TDM, MODE_DOM, MODE_HP };
 enum { ST_WAIT, ST_RESTART, ST_LIVE, ST_END };

@@ -5,7 +5,7 @@ Original multiplayer maps and server-side gameplay mods for Counter-Strike: Sour
 | dm_perihelion | dm_dyeworks |
 |---|---|
 | ![Overview of dm_perihelion, a space-age roadside stop at golden hour](maps/dm_perihelion/docs/screenshots/overview.jpg) | ![Overview of dm_dyeworks, a walled cloth-dyeing yard](maps/dm_dyeworks/build/shots/final_over_sw.jpg) |
-| Map and arcade mod, in testing | Map, playable |
+| Map and arcade mod, finished | Map, playable |
 
 ## What this project covers
 
@@ -27,10 +27,10 @@ A close-quarters map with its own server-side arcade mod. A motor lodge and a di
 
 * Team Deathmatch, Domination and Hardpoint, with 3 second respawns and a killcam from the opponent's own view.
 * Bots with different temperaments that strafe, peek, chase and fall back, on top of the game's own navigation and aiming.
-* Measured with 50 bots and one person: 66.66 ticks per second, with 7 gaps over 22 ms in 6 minutes.
-* 24 bot matches with 3,399 respawns: 0.0 % appeared in an enemy's view, and the two sides scored 51 % and 49 % of the kills.
+* Measured with 50 bots and one person: 66.66 ticks per second, with 10 gaps over 22 ms in 6 minutes.
+* 36 bot matches with 5,012 respawns: 0.0 % appeared in an enemy's view, and each side scored 50 % of the kills.
 
-**Status: in testing.** The map, plugin, modes and bots are complete, and the last checks with a real player are still being worked through. The [test record](maps/dm_perihelion/docs/TESTING.md) lists each result, including the targets that were missed.
+**Status: finished.** The files to install are under [Releases](https://github.com/kfost-source/source-engine-projects/releases). The [test record](maps/dm_perihelion/docs/TESTING.md) lists each result, including the few targets that were missed.
 
 [Read more about dm_perihelion](maps/dm_perihelion/README.md)
 

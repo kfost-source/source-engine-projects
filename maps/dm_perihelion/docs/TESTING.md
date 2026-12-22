@@ -3,7 +3,7 @@
 Every figure here was measured on one machine: 6 core i5-8400, 7 GB of memory, GTX 1060 3 GB, Ubuntu 26.04. Server: Counter-Strike: Source dedicated server (app 232330, 32-bit), 66.67 ticks per second, `-insecure`.
 A box is ticked only when the test was run and passed. Unticked items say why.
 Bot matches for the pace figures run at four times normal speed on two or three servers at once; times are in game seconds.
-Everything was measured on the final build, except these, which come from earlier builds of the same two days: the killcam pictures by weapon, the frame rate from 41 viewpoints, the plain local game, the roster series and the bot behaviour table.
+These figures come from earlier builds of the same two days, everything else from the final one: the killcam by weapon and the four deaths at once, the HUD pictures, the frame rate from 41 viewpoints, stair headroom, the distance between lanes, the sightline check between the two spawn areas, the plain local game, the roster series and the bot behaviour table.
 
 ## Platform and baseline (Phase 0)
 

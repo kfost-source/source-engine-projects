@@ -77,10 +77,16 @@ bool Human_Plan(int c, float now)
     }
     if (g_hHuHide != null && now - g_HuGoalAt[c] < 12.0 && g_HuGoalAt[c] > 0.0 && GetURandomFloat() < g_HuT[c][T_HOLD]) {
         float t = GetRandomFloat(1.8, 3.8);
-        if (SDKCall(g_hHuHide, c, 0, t, 450.0, g_HuP[c] == P_MARKSMAN, false)) { g_BotNextGoal[c] = now + t + 1.2; g_BotStill[c] = now; g_HuCount[2]++; return true; }
+        if (SDKCall(g_hHuHide, c, 0, t, 450.0, g_HuP[c] == P_MARKSMAN, false)) { g_BotNextGoal[c] = now + t + 1.2; g_FreeNext[c] = now + t + 1.0; g_BotStill[c] = now; g_HuCount[2]++; return true; }
     }
     return false;
 }
+bool Human_Underway(int c, float now)                                  // still well on its way to somewhere that makes sense
+{
+    if (now - g_HuGoalAt[c] > 11.0 || GetVectorDistance(g_BotPos[c], g_HuGoal[c]) < 260.0) return false;
+    return g_Mode != MODE_HP || g_HardN == 0 || GetVectorDistance(g_HuGoal[c], g_Hard[g_HpActive].pos) < 420.0;
+}
+float Human_GoalYaw(int c) { return ArcTangent2(g_HuGoal[c][1] - g_BotPos[c][1], g_HuGoal[c][0] - g_BotPos[c][0]); }
 void Human_Go(int c, const float p[3]) { g_HuGoal[c] = p; g_HuGoalAt[c] = GetGameTime(); }
 /* Shots draw attention: bots nearby glance towards them, a little late and not quite at the right spot. */
 void Human_Fire(int s)
@@ -163,8 +169,11 @@ static void Roll(int c, float now)                                    // how to 
 /* Every bot input passes through here. */
 bool Human_Cmd(int c, int &buttons, float vel[3], const float ang[3])
 {
+    float now = GetGameTime();
+    if (Bot_Free(c, now, buttons, vel, ang)) return true;
     if (g_State != ST_LIVE || !Human_On(c) || g_HuP[c] < 0 || g_hBotStop.BoolValue) return false;
-    float now = GetGameTime(); if (now >= g_HuThink[c]) Think(c, now, ang);
+   
+    if (now >= g_HuThink[c]) Think(c, now, ang);
     if (g_HuSkip[c]) return false;
     bool ground = (GetEntityFlags(c) & FL_ONGROUND) != 0;
     if (!g_HuFight[c] || !g_HuSee[c]) {

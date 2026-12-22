@@ -116,6 +116,7 @@ def guideway():
     for t in (500, -560): x, y, _ = at(t, 0); M.detail(cylinder(x, y, 20, ROOF, top - 34, P['pylon'], 8, None, 26))
     for t in (1150, 1500, -1120, -1480):
         x, y, _ = at(t, 0); M.detail(cylinder(x, y, 26, -60, 40, P['pylon'], 8, None, 20), cylinder(x, y, 20, 40, 290, P['pylon'], 8), cylinder(x, y, 20, 290, top - 34, P['pylon'], 8, None, 40))
+        if abs(y) > 1100: M.add(box(x - 34, min(y, math.copysign(RY, y)), -60, x + 34, max(y, math.copysign(RY, y)), g.SKY, g.CLIP))      # the gap to the cliff is just wide enough to drop into and get wedged
     for sg in (1, -1):                                          # tunnel mouths in the cliffs
         t = sg * RY / abs(d[1]); x, y, _ = at(t, 0); Y0, Y1 = (RY - 60, RY + 64) if sg > 0 else (-RY - 64, -RY + 60)
         M.add(box(x - 210, RY if sg > 0 else -RY - 64, 384, x + 210, RY + 64 if sg > 0 else -RY, 640, P['rock']))
@@ -147,10 +148,10 @@ def facades():
               ('props/cs_office/radio', -596, 500, FF + 24, 40, 0), ('props/cs_office/plant01', -190, 372, FF, 0, 0), ('props/cs_office/plant01', -606, -88, 0, 30, 0), ('props/cs_office/plant01', 372, 60, FF, 0, 0), ('props/cs_office/plant01', 640, 26, 0, 0, 0),
               ('props/cs_office/bookshelf1', -614, 420, FF, 0, 1), ('props/cs_office/file_cabinet1', 616, -200, FF, 180, 0), ('props/cs_office/phone', -494, -34, 40, 220, 0), ('props/cs_office/coffee_mug', 398, 20, 41, 0, 0), ('props/cs_office/coffee_mug', 440, -106, 41, 60, 0),
               ('props_vehicles/tire001c_car', 424, -540, 14, 90, 0), ('props_vehicles/tire001c_car', 424, -532, 42, 80, 0), ('props_c17/oildrum001', 192, -544, 0, 0, 1), ('props_c17/oildrum001', 192, -544, FF, 0, 1), ('props_c17/suitcase001a', -470, -62, 10, 25, 0),
-              ('props_junk/trashdumpster01a', -664, -700, 27, 90, 1), ('props/cs_assault/acunit02', -118, -520, 110, 180, 0), ('props/cs_assault/acunit02', 162, -470, 120, 0, 0), ('props_c17/oildrum001', 180, -606, 0, 0, 1), ('props_c17/oildrum001', 978, -720, 0, 0, 1), ('props_c17/oildrum001', 978, -688, 0, 40, 1)):
+              ('props_junk/trashdumpster01a', -962, -700, 27, 90, 1), ('props/cs_assault/acunit02', -118, -520, 110, 180, 0), ('props/cs_assault/acunit02', 162, -470, 120, 0, 0), ('props_c17/oildrum001', 180, -606, 0, 0, 1), ('props_c17/oildrum001', 978, -720, 0, 0, 1), ('props_c17/oildrum001', 978, -688, 0, 40, 1)):
         prop(*a)
     # cacti: garden, wash, ring
-    for i, (x, y, z) in enumerate(((-975, 540 - 20, 0), (-978, 200, 0), (-976, -96, 0), (-690, 420, 36), (-664, 520, 0), (-690, 60, 36), (-980, 720, 0), (-985, -520, 0), (-1470, -940, 0), (-1440, 660, 0), (-1090, 1240, 0), (-900, -940, 0), (-20, -940, 0), (420, -1270, -48), (-700, -1240, 0), (1060, -1180, 0), (-1660, 540, 0), (-1660, -620, 0), (1660, 600, 0), (-1080, 640, 0))):
+    for i, (x, y, z) in enumerate(((-975, 540 - 20, 0), (-978, 200, 0), (-976, -96, 0), (-690, 420, 36), (-664, 520, 0), (-690, 40, 36), (-980, 720, 0), (-985, -520, 0), (-1470, -940, 0), (-1440, 660, 0), (-1090, 1240, 0), (-900, -940, 0), (-20, -940, 0), (420, -1270, -48), (-700, -1240, 0), (1060, -1180, 0), (-1660, 540, 0), (-1660, -620, 0), (1660, 600, 0), (-1080, 640, 0))):
         prop('props/de_inferno/cactus' + ('' if i % 2 else '2'), x, y, z, i * 67)
 
 

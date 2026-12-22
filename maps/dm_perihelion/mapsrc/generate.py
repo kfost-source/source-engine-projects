@@ -123,10 +123,10 @@ def rail(x0, y0, x1, y1, z, h=38, mat=None):
     if not GREY and h == 38: M.detail(box(x0 - 1, y0 - 1, z + h, x1 + 1, y1 + 1, z + h + 3, R('trim_cream')))
 
 
-KIND = {(-300, 80): 'ice', (-300, 118): 'vending', (-600, 520): 'bed', (-440, 530): 'drawers', (-350, 530): 'bed', (-596, 284): 'washer', (-440, 286): 'washer', (-436, 60): 'sofa', (-596, 230): 'bed', (-600, 500): 'bed',
+KIND = {(-860, -520): 'crate', (-780, -565): 'crate', (-300, 80): 'ice', (-300, 118): 'vending', (-600, 520): 'bed', (-440, 530): 'drawers', (-350, 530): 'bed', (-604, 285): 'washer', (-440, 286): 'washer', (-436, 60): 'sofa', (-596, 230): 'bed', (-600, 500): 'bed',
         (-200, 520): 'drawers', (210, -455): 'toolchest', (400, -470): 'toolchest', (500, -420): 'counter', (480, -540): 'cabinet', (474, -300): 'crate', (490, -30): 'round', (150, 1090): 'stock', (-560, 1000): 'stock', (860, 1080): 'stock',
-        (1250, 1050): 'stock', (-1330, 160): 'car', (-1250, -120): 'car', (-1200, 860): 'car', (-1400, -600): 'crate', (1420, 180): 'truck', (1540, -480): 'truck', (1220, -900): 'truck', (1250, 620): 'crate', (1600, -150): 'crate',
-        (-800, -1130): 'rock', (-150, -1120): 'rock', (520, -1140): 'rock', (620, -880): 'rock', (-1250, -870): 'rock', (-480, -870): 'rock', (100, -880): 'rock', (200, 560): 'lounger', (860, 560): 'booth', (-820, -300): 'kiosk', (820, 285): 'kiosk', (-697, 222): 'screen', (-310, 205): 'screen', (697, -240): 'screen', (715, 192): 'screen', (657, 162): 'screen', (716, 354): 'booth', (560, -201): "screen", (660, -200): 'screen', (-706, -368): 'booth', (-715, -192): 'screen', (-60, 600): 'planter'}
+        (1250, 1050): 'stock', (-1330, 160): 'car', (-1250, -120): 'car', (-1200, 860): 'car', (-1400, -600): 'crate', (1436, 180): 'truck', (1300, -350): 'truck', (1220, -900): 'truck', (1250, 620): 'crate', (1600, -150): 'crate',
+        (-800, -1130): 'rock', (-150, -1120): 'rock', (520, -1140): 'rock', (620, -880): 'rock', (-1250, -870): 'rock', (-480, -870): 'rock', (100, -880): 'rock', (200, 560): 'lounger', (860, 560): 'booth', (-820, -300): 'kiosk', (820, 285): 'kiosk', (-723, 222): 'screen', (-310, 205): 'screen', (723, -250): 'screen', (715, 218): 'screen', (657, 175): 'screen', (716, 354): 'booth', (560, -201): "screen", (679, -200): 'screen', (-706, -368): 'booth', (-715, -218): 'screen', (-60, 600): 'planter'}
 CARS = [('car001a_hatchback', 28), ('car002a', 24), ('car003a', 23), ('car004a', 25), ('car005a', 26)]
 PROPS = []
 
@@ -323,7 +323,7 @@ def lodge():
     M.detail(ring(-430, -78, 60, 76, 0, 40, P['cover'] if GREY else mats(R('panel_walnut'), top=R('trim_cream')), 6, 90, 180))
     # furniture stand-ins
     cover(-600, 520, 0, 36, 40, 24); cover(-440, 300 + 230, 0, 40, 28, 40); cover(-350, 530, 0, 90, 28, 24)
-    cover(-596, 284, 0, 56, 36, 40); cover(-440, 286, 0, 44, 32, 40)
+    cover(-604, 285, 0, 40, 34, 40); cover(-440, 286, 0, 44, 32, 40)
     cover(-436, 60, FF, 36, 70, 36); cover(-596, 230, FF, 40, 60, 24); cover(-600, 500, FF, 40, 80, 24); cover(-200, 520, FF, 44, 40, 24)
     M.add(box(X0, Y0, ROOF, X1 + 80, Y1, SKY, CLIP), box(X1 + 80, NY - 80, ROOF, NX, Y1, SKY, CLIP))
     for x, y in ((-520, 0), (-520, 196), (-520, 410), (-280, 450)):
@@ -432,7 +432,7 @@ def monorail():
 def open_areas():
     global FRAME_TEX; FRAME_TEX = 'trim_teal'
     # lodge courtyard and garage forecourt
-    cover(-310, 205, 0, 10, 90, 120)
+    cover(-310, 205, 0, 10, 90, 134)
     cover(-250, 230, 0, 96, 40, 40); cover(-250, -40, 0, 40, 110, 44); cover(-215, 90, 0, 40, 40, 44)
     cover(250, -240, 0, 110, 40, 44); cover(236, 40, 0, 40, 110, 44); cover(220, -90, 0, 36, 64, 60)
     rail(-168, 200, -160, 262, 0, 36); rail(-168, 20, -160, 140, 0, 36)
@@ -463,15 +463,15 @@ def spawn_areas():
     M.add(wall('x', -136, -120, -CX, -640, 0, 184, cw, [(-770, -660, 0, 108)]))
     M.add(wall('x', 544, 560, -CX, -640, 0, 184, cw, [(-960, -800, 0, 108)]))
     M.detail(box(-1000, 60, 140, -800, 420, 146, P['roof'] if GREY else R('awning_teal')), [box(x - 4, y - 4, 0, x + 4, y + 4, 140, P['side']) for x in (-804,) for y in (66, 414)])
-    cover(-697, 222, 0, 10, 124, 124)                        # screens the laundry door: its two doors line up with the diner
-    cover(-690, 420, 0, 50, 50, 36); cover(-690, 60, 0, 50, 90, 36)
+    cover(-723, 222, 0, 10, 132, 124)                        # each screen stands 77 off its door, so two players can pass; screens the laundry door: its two doors line up with the diner
+    cover(-690, 420, 0, 50, 50, 36); cover(-690, 40, 0, 50, 90, 36)
     # delivery yard
     M.add(wall('x', 120, 136, 640, CX, 0, 184, cw, [(660, 770, 0, 108)]))
     M.add(wall('x', -560, -544, 640, CX, 0, 184, cw, [(800, 960, 0, 108)]))
     M.detail(box(800, -420, 140, 1000, -60, 146, P['roof'] if GREY else R('awning_red')), [box(804 - 4, y - 4, 0, 804 + 4, y + 4, 140, P['side']) for y in (-414, -66)])
-    cover(697, -240, 0, 10, 124, 120); cover(660, -200, 0, 40, 8, 112); cover(-706, -368, 0, 40, 40, 128); cover(715, 192, 0, 124, 10, 112); cover(657, 162, 0, 10, 52, 112); cover(716, 354, 0, 40, 40, 128); cover(-715, -192, 0, 124, 10, 112)
+    cover(723, -250, 0, 10, 148, 120); cover(679, -200, 0, 78, 8, 112); cover(-706, -368, 0, 40, 40, 128); cover(715, 218, 0, 132, 10, 112); cover(657, 175, 0, 10, 78, 112); cover(716, 354, 0, 40, 40, 128); cover(-715, -218, 0, 132, 10, 112)
     M.add(box(632, 56, 0, 656, 136, 184, cw))                 # closes the sliver between the round wall and the yard
-    cover(700, -440, 0, 64, 64, 64); cover(700, -20, 0, 64, 48, 48)
+    cover(700, -440, 0, 64, 64, 64); cover(700, -497, 0, 64, 48, 48)
 
 
 # ------------------------------------------------------ boundary, ring, gates
@@ -556,11 +556,11 @@ def ring_areas():
     cover(150, 1090, 0, 300, 70, 90); cover(-560, 1000, 0, 260, 60, 60, 8); cover(860, 1080, 0, 220, 70, 72, -10); cover(-900, 1120, 0, 120, 120, 80); cover(1250, 1050, 0, 90, 200, 72)
     # east: truck lot
     block(1500, 200, 1700, 520, 150)
-    cover(1420, 180, 0, 110, 320, 110, 8); cover(1540, -480, 0, 110, 300, 110, -8); cover(1220, -900, 0, 300, 110, 110, 5); cover(1250, 620, 0, 120, 90, 60); cover(1600, -150, 0, 64, 64, 64)
+    cover(1436, 180, 0, 110, 320, 110, 3); cover(1300, -350, 0, 110, 300, 110); cover(1220, -900, 0, 300, 110, 110, 5); cover(1250, 620, 0, 120, 90, 60); cover(1600, -150, 0, 64, 64, 64)
     # south: desert wash, boulders and a culvert
     # rock spurs reach in from alternate sides, so the wash and the lot have no end-to-end sightline
     spur(-640, -1300, -440, -1010, 200); spur(180, -1300, 360, -1040, 200); spur(-240, -960, -60, -782, 170); spur(-1180, -1000, -1032, -782, 170); spur(760, -960, 900, -782, 170)
-    spur(1240, -640, 1420, -500, 190); spur(1180, 60, 1290, 330, 170); spur(1500, -260, 1700, -60, 170)
+    spur(1240, -640, 1420, -500, 190); spur(1170, 60, 1242, 330, 170); spur(1500, -260, 1700, -60, 170)
     cover(-800, -1130, -48, 140, 110, 84, 25); cover(-150, -1120, -48, 160, 90, 84, -12); cover(520, -1140, -48, 120, 120, 84, 40); cover(620, -880, 0, 110, 90, 64)
     cover(-1250, -870, 0, 120, 100, 70, 15); cover(-480, -870, 0, 160, 60, 60); cover(100, -880, 0, 60, 80, 60)
 
@@ -585,7 +585,7 @@ CORE_SPAWNS = [  # x, y, yaw
 RING_SPAWNS = [(x, y, 0 if x < 0 else 180) for x, y in (
     [(-1100, y) for y in (-560, -100, 60, 560, 720, 1000)] + [(-1420, y) for y in (-760, -380, -60, 100, 320, 760, 1100)] + [(-1600, y) for y in (-900, -100, 100, 580, 1100)]
     + [(1100, y) for y in (-760, -560, -60, 100, 460, 760)] + [(1620, y) for y in (-1100, -760, 20, 640, 900, 1150)]
-    + [(1650, -340)] + [(1250, y) for y in (-1150, -720, -260, 400, 840, 1220)])]
+    + [(1650, -340)] + [(1250, y) for y in (-1150, -720, 400, 840, 1220)] + [(1150, -300)])]
 RING_SPAWNS += [(x, y, 270) for x, y in ((-700, 880), (-340, 1180), (-300, 880), (0, 1010), (330, 1010), (640, 1180), (640, 900), (1000, 1200))]
 RING_SPAWNS += [(x, y, 90) for x, y in ((-1000, -880), (-650, -870), (-330, -870), (300, -870), (480, -880))]
 RING_SPAWNS += [(x, y, 90, -48) for x, y in ((-1050, -1150), (-360, -1150), (60, -1150), (640, -1150))]
@@ -610,6 +610,8 @@ def entities():
           _lightHDR='-1 -1 -1 1', _lightscaleHDR='1', _ambientHDR='-1 -1 -1 1', _AmbientScaleHDR='1', SunSpreadAngle='2')
     M.ent('shadow_control', (0, 0, 690), (24, 215, 0), color='92 88 104', distance='90')
     M.ent('env_tonemap_controller', (0, 0, 680), targetname='tonemap')
+    tone = [('SetAutoExposureMin', '0.4'), ('SetAutoExposureMax', '0.85'), ('SetBloomScale', '0.15')]                 # the defaults (0.5 to 2, full glow) burn sunlit walls out to white
+    M.ent('logic_auto', (0, 0, 660), spawnflags='0', outputs=[(o, f'tonemap,{i},{v},{t},-1') for o, t in (('OnMapSpawn', 0), ('OnMultiNewRound', .1)) for i, v in tone])
     M.ent('info_target', (0, 0, 300), targetname='ph_centre')
 
 

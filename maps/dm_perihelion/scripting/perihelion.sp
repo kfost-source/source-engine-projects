@@ -21,6 +21,7 @@ ConVar cvRespawn, cvProtect, cvMode, cvLayout, cvLayoutAt, cvTime, cvInter;
 int g_State, g_Mode, g_Score[4], g_Winner, g_WaitN, g_Rescues, g_Matches;
 bool g_Large, g_Settings;
 float g_MatchEnd, g_StateAt, g_WaitAt, g_Last01, g_Next01, g_Next05, g_Next1;
+float g_BotTick, g_FrOwn; int g_BotSlot;                              // whose turn it is to think, and how long our own last frame took
 float g_RespawnAt[MAXPLAYERS + 1], g_DiedAt[MAXPLAYERS + 1], g_ProtectUntil[MAXPLAYERS + 1];
 int g_PerfN; float g_PerfSum, g_PerfMax;
 int g_FrN, g_FrLate, g_FrBad; float g_FrLast, g_FrMax, g_FrSince;   // real time between server frames
@@ -173,7 +174,7 @@ public void OnMapStart()
     Killcam_MapStart(); Finale_MapStart(); Zones_MapStart(); Config_Load();
     PrecacheSound("buttons/button9.wav"); PrecacheSound("buttons/button10.wav");
     for (int i = 0; i <= MaxClients; i++) g_RespawnAt[i] = g_DiedAt[i] = g_ProtectUntil[i] = 0.0;
-    g_State = ST_WAIT; g_StateAt = g_WaitAt = 0.0; g_WaitN = 0; g_Large = false; g_Last01 = g_Next01 = g_Next05 = g_Next1 = 0.0;
+    g_State = ST_WAIT; g_StateAt = g_WaitAt = 0.0; g_WaitN = 0; g_Large = false; g_Last01 = g_Next01 = g_Next05 = g_Next1 = g_BotTick = 0.0;
 }
 public void OnMapEnd() { Killcam_StopAll(); }
 public void OnPluginEnd() { Killcam_StopAll(); Finale_Stop(); SetServerCvar("bot_stop", 0); }
@@ -269,6 +270,7 @@ void Watchdog(float now)
 public void OnGameFrame()
 {
     float et = GetEngineTime(), gap = (et - g_FrLast) * 1000.0; g_FrLast = et;
+    if (gap > 30.0) Stats_Line("G,%.1f,%.1f,%d", gap, g_FrOwn, g_State);
     if (g_FrN++ > 0) { if (gap > 22.0) g_FrLate++; if (gap > 50.0) g_FrBad++; if (gap > g_FrMax) g_FrMax = gap; } else g_FrSince = et;
     if (cvKcOn.BoolValue) Killcam_Frame();
     float now = GetGameTime();
@@ -278,14 +280,16 @@ public void OnGameFrame()
         if (IsPlayerAlive(c)) g_RespawnAt[c] = 0.0;
         else if (GetClientTeam(c) > 1 && g_State != ST_END && g_State != ST_RESTART && ReadyToSpawn(c)) Respawn(c);
     }
+    if (now >= g_BotTick) { g_BotTick = now + 0.0149; g_BotSlot = g_BotSlot % 66 + 1; if (g_BotSlot <= MaxClients) Bots_Think(g_BotSlot, now); }          // one bot per tick, each once a second
     Stats_Frame(); Finale_Frame();
     if (now >= g_Next01) { g_Next01 = now + 0.0999; Match_Think(now); g_Last01 = now; }     // real elapsed time: a step is 7 ticks, not exactly 0.1 s
     if (now >= g_Next05) { g_Next05 = now + 0.5; Hud_Think(); }
     if (now >= g_Next1) {
-        g_Next1 = now + 1.0; Watchdog(now); if (g_State == ST_LIVE) Sides_Think(now); Bots_Think(); Stats_Second(); Editor_Second();
+        g_Next1 = now + 1.0; Watchdog(now); if (g_State == ST_LIVE) Sides_Think(now); Bots_Second(now); Stats_Second(); Editor_Second();
         if (g_State == ST_LIVE && g_Mode == MODE_DOM) { for (int i = 0; i < g_DomN; i++) Zone_Draw(g_Dom[i], g_Dom[i].nT > 0 && g_Dom[i].nCT > 0); }
         else if (g_State == ST_LIVE && g_Mode == MODE_HP && g_HardN) Zone_Draw(g_Hard[g_HpActive], g_Hard[g_HpActive].nT > 0 && g_Hard[g_HpActive].nCT > 0);
     }
+    g_FrOwn = (GetEngineTime() - et) * 1000.0;
 }
 public Action OnPlayerRunCmd(int c, int &buttons, int &impulse, float vel[3], float ang[3], int &weapon, int &sub, int &cmd, int &tick, int &seed, int mouse[2])
 {
@@ -301,7 +305,7 @@ public Action Cmd_Kc(int a)
     for (int i = 0; i < KC_MAXGHOSTS; i++) { if (g_GhostViewer[i]) g++; if (EntRefToEntIndex(g_GhostEnt[i]) != INVALID_ENT_REFERENCE) made++; }
     for (int c = 1; c <= MaxClients; c++) { seen += g_KcSeen[c]; if (g_Kc[c].active) views++; if (IsClientInGame(c)) { t[GetClientTeam(c)]++; if (IsPlayerAlive(c)) alive++; } }
     PrintToServer("killcams running %d (counter %d), ghosts in use %d, pooled %d, killcams served %d, watchdog rescues %d, edicts %d", views, g_KcActive, g, made, seen, g_Rescues, GetEntityCount());
-    PrintToServer("state %d mode %s layout %s score %d:%d, teams %d v %d (%d alive), spawns %d (in view %d, fallback %d), idle %d, relocated %d, closed nav areas %d, settings %d, bots fell back %d, looked at shots %d, held %d, went along %d, chased %d, circled %d, kept the angle %d", g_State, MODE_KEY[g_Mode], g_Large ? "large" : "small", g_Score[2], g_Score[3], t[2], t[3], alive, g_SpPicks, g_SpInView, g_SpFallback, g_BotIdle, g_BotRelocated, g_NavClosed, g_Settings, g_HuCount[0], g_HuCount[1], g_HuCount[2], g_HuCount[3], g_HuCount[4], g_HuCount[5], g_HuCount[6]);
+    PrintToServer("state %d mode %s layout %s score %d:%d, teams %d v %d (%d alive), spawns %d (in view %d, fallback %d), idle %d, walked clear %d, relocated %d, closed nav areas %d, settings %d, bots fell back %d, looked at shots %d, held %d, went along %d, chased %d, circled %d, kept the angle %d", g_State, MODE_KEY[g_Mode], g_Large ? "large" : "small", g_Score[2], g_Score[3], t[2], t[3], alive, g_SpPicks, g_SpInView, g_SpFallback, g_BotIdle, g_BotFreed, g_BotRelocated, g_NavClosed, g_Settings, g_HuCount[0], g_HuCount[1], g_HuCount[2], g_HuCount[3], g_HuCount[4], g_HuCount[5], g_HuCount[6]);
     return Plugin_Handled;
 }
 public Action Cmd_Perf(int a)

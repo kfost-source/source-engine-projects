@@ -3,7 +3,8 @@ ConVar cvBots, cvBotSkill, cvBotFill, cvBotObjective, cvBotIdle;
 Handle g_hMoveTo, g_hHunt, g_hAttacking;
 float g_BotPos[MAXPLAYERS + 1][3], g_BotStill[MAXPLAYERS + 1], g_BotNextGoal[MAXPLAYERS + 1];
 bool g_PatOwn;                                                         // the map config has its own patrol list
-int g_BotIdle, g_BotRelocated; ConVar g_hBotStop;
+int g_FreeTry[MAXPLAYERS + 1]; float g_PrgPos[MAXPLAYERS + 1][3], g_PrgAt[MAXPLAYERS + 1], g_FreeUntil[MAXPLAYERS + 1], g_FreeNext[MAXPLAYERS + 1], g_FreeYaw[MAXPLAYERS + 1];             // walking clear of whatever it was stuck on
+int g_BotFreed, g_BotIdle, g_BotRelocated; ConVar g_hBotStop;
 Address g_NavAreas; int g_oNavCount, g_oNavCenter, g_oNavCleared, g_NavClosed; float g_NavNext; bool g_HasCore; float g_CoreLo[2], g_CoreHi[2];     // core rectangle from the map config
 
 void Bots_Init()
@@ -62,41 +63,80 @@ void Bots_CloseRing(bool closed)
 }
 bool Bot_Attacking(int c) { return g_hAttacking != null && SDKCall(g_hAttacking, c); }
 void Bot_Go(int c, const float p[3]) { Human_Go(c, p); if (g_hMoveTo != null) SDKCall(g_hMoveTo, c, p, 1); }
-void Bots_Spawned(int c) { GetClientAbsOrigin(c, g_BotPos[c]); g_BotStill[c] = GetGameTime(); g_BotNextGoal[c] = GetGameTime() + 0.2; Human_Spawned(c); }
+void Bots_Spawned(int c) { GetClientAbsOrigin(c, g_BotPos[c]); g_BotStill[c] = GetGameTime(); g_BotNextGoal[c] = GetGameTime() + 0.2; g_FreeUntil[c] = g_FreeNext[c] = 0.0; g_PrgPos[c] = g_BotPos[c]; g_PrgAt[c] = GetGameTime() + 1.0; Human_Spawned(c); }
 
-/* Once per second. */
-void Bots_Think()
+/* Keeps the sides even: moves one bot a second from the larger team, a dead one unless the match has not begun, so nobody vanishes from a fight. */
+static void Bots_Balance()
 {
-    float now = GetGameTime();
-    if (g_NavClosed > 0 && now >= g_NavNext) Bots_CloseRing(true);     // seeing an area over a wall resets its stamp
-    for (int c = 1; c <= MaxClients; c++) {
-        if (!IsClientInGame(c) || !IsFakeClient(c) || !IsPlayerAlive(c)) continue;
-        float p[3]; GetClientAbsOrigin(c, p);
-        if (g_State == ST_END || g_State == ST_RESTART || g_hBotStop.BoolValue) { g_BotPos[c] = p; g_BotStill[c] = now; continue; }     // frozen on purpose
-        bool busy = Bot_Attacking(c);
-        float dx = p[0] - g_BotPos[c][0], dy = p[1] - g_BotPos[c][1];                                  // hopping or shuffling on one spot counts as still
-        if (busy || dx * dx + dy * dy > 110.0 * 110.0 || FloatAbs(p[2] - g_BotPos[c][2]) > 120.0) { g_BotPos[c] = p; g_BotStill[c] = now; }
-        float still = now - g_BotStill[c];
-        if (still >= 8.0) {                                           // did not react to being sent: move it
-            g_BotRelocated++; int i = Spawns_Pick(c); for (int k = 0; k < 4 && i >= 0 && GetVectorDistance(g_SpPos[i], p) < 300.0; k++) i = Spawns_Pick(c);     // somewhere else, not the same corner
-            LogMessage("bot %N stuck for %.1f s at %.0f %.0f %.0f, relocated", c, still, p[0], p[1], p[2]); Stats_Line("I,%d,%.1f,%.0f,%.0f,%.0f,1", c, still, p[0], p[1], p[2]);
-            if (i >= 0) Spawns_Place(c, i);
-            Bots_Spawned(c); continue;
+    int n[4], pick; for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c)) n[GetClientTeam(c)]++;
+    int from = n[2] > n[3] + 1 ? 2 : n[3] > n[2] + 1 ? 3 : 0; if (!from) return;
+    for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c) && IsFakeClient(c) && GetClientTeam(c) == from && (!IsPlayerAlive(c) || g_State == ST_WAIT)) pick = c;
+    if (!pick) return;
+    CS_SwitchTeam(pick, 5 - from); LogMessage("moved bot %N to even the teams, %d v %d before", pick, n[2], n[3]);
+}
+
+/* The game's bot shakes itself loose with random sidesteps that mostly cancel out. After two seconds without progress out of combat it looks
+ * for the most open direction, the goal's side first, and simply walks that way for a moment; then its own route finding takes over again. */
+bool Bot_Free(int c, float now, int &buttons, float vel[3], const float ang[3])
+{
+    if (now >= g_FreeUntil[c]) {
+        float o[3]; GetClientAbsOrigin(c, o); float dx = o[0] - g_PrgPos[c][0], dy = o[1] - g_PrgPos[c][1];
+        if (dx * dx + dy * dy > 44.0 * 44.0) { g_PrgPos[c] = o; g_PrgAt[c] = now; }                   // still getting somewhere: leave it alone
+        if (now - g_PrgAt[c] < 2.0 || now < g_FreeNext[c] || g_State != ST_LIVE || g_hBotStop.BoolValue || GetEntityMoveType(c) != MOVETYPE_WALK) return false;
+        g_FreeNext[c] = now + 2.5; if (Bot_Attacking(c)) { g_PrgAt[c] = now; return false; }
+        g_FreeTry[c] = now - g_BotStill[c] < 4.4 ? 0 : g_FreeTry[c] + 1; float len = g_FreeTry[c] ? 320.0 : 200.0, pull = g_FreeTry[c] ? -40.0 * float(g_FreeTry[c]) : 45.0;      // the goal's side first, then ever further from it
+        float to[3], q[3], best = -1.0e9, run, toGoal = Human_GoalYaw(c); o[2] += 18.0;
+        for (int k = 0; k < 12; k++) {
+            float a = toGoal + 0.5236 * float(k); to = o; to[0] += Cosine(a) * len; to[1] += Sine(a) * len;
+            TR_TraceHullFilter(o, to, view_as<float>({-16.0, -16.0, 0.0}), view_as<float>({16.0, 16.0, 44.0}), MASK_PLAYERSOLID, Tr_NotSelf, c);
+            float d = TR_GetFraction() * len; q = o; q[0] += Cosine(a) * d; q[1] += Sine(a) * d; to = q; to[2] -= 110.0;
+            TR_TraceRayFilter(q, to, MASK_PLAYERSOLID, RayType_EndPoint, Tr_World); if (!TR_DidHit()) d *= 0.2;                 // not over an edge
+            float s = d + pull * Cosine(a - toGoal) + GetRandomFloat(0.0, 40.0); if (s > best) { best = s; run = d; g_FreeYaw[c] = a; }
         }
-        if (still >= cvBotIdle.FloatValue && now >= g_BotNextGoal[c]) {
-            g_BotIdle++; Stats_Line("I,%d,%.1f,%.0f,%.0f,%.0f,0", c, still, p[0], p[1], p[2]);
-            Bot_Wander(c); g_BotNextGoal[c] = now + 2.0; continue;
-        }
-        if (g_State != ST_LIVE || busy || now < g_BotNextGoal[c]) continue;
-        if (g_Mode == MODE_TDM) {                                     // patrol: always towards ground nobody has covered lately; the core first in the large layout
-            if (Human_Plan(c, now)) continue;
-            if (!g_PatOwn) { Bot_Seek(c); g_BotNextGoal[c] = now + GetRandomFloat(9.0, 15.0); continue; }
-            Bot_Wander(c, g_Large && c % 3 != 0); g_BotNextGoal[c] = now + GetRandomFloat(4.0, 7.0); continue;
-        }
-        if (float(c * 37 % 100) >= cvBotObjective.FloatValue * 100.0) continue;
-        float goal[3];
-        if (Bot_Goal(c, goal)) { Bot_Go(c, goal); g_BotNextGoal[c] = now + GetRandomFloat(2.5, 4.5); }
+        if (run < 24.0) return false;
+        g_FreeUntil[c] = now + FloatMax(0.35, run / 240.0); g_BotFreed++; if (g_FreeTry[c]) g_BotNextGoal[c] = g_FreeUntil[c];                 // and somewhere else to go afterwards
     }
+    float a = g_FreeYaw[c] - DegToRad(ang[1]); vel[0] = 250.0 * Cosine(a); vel[1] = -250.0 * Sine(a);
+    buttons &= ~(IN_SPEED | IN_DUCK | IN_MOVELEFT | IN_MOVERIGHT | IN_FORWARD | IN_BACK);
+    buttons |= vel[0] > 0.0 ? IN_FORWARD : IN_BACK; buttons |= vel[1] > 0.0 ? IN_MOVERIGHT : IN_MOVELEFT;
+    return true;
+}
+
+void Bots_Second(float now)
+{
+    Bots_Balance();
+    if (g_NavClosed > 0 && now >= g_NavNext) Bots_CloseRing(true);     // seeing an area over a wall resets its stamp
+}
+/* One bot, called once per second for each. */
+void Bots_Think(int c, float now)
+{
+    if (!IsClientInGame(c) || !IsFakeClient(c) || !IsPlayerAlive(c)) return;
+    float p[3]; GetClientAbsOrigin(c, p);
+    if (g_State == ST_END || g_State == ST_RESTART || g_hBotStop.BoolValue) { g_BotPos[c] = p; g_BotStill[c] = now; return; }     // frozen on purpose
+    bool busy = Bot_Attacking(c);
+    float dx = p[0] - g_BotPos[c][0], dy = p[1] - g_BotPos[c][1];                                  // hopping or shuffling on one spot counts as still
+    if (busy || dx * dx + dy * dy > 110.0 * 110.0 || FloatAbs(p[2] - g_BotPos[c][2]) > 120.0) { g_BotPos[c] = p; g_BotStill[c] = now; }
+    float still = now - g_BotStill[c];
+    if (still >= 9.0) {                                           // did not react to being sent: move it
+        g_BotRelocated++; int i = Spawns_Pick(c); for (int k = 0; k < 4 && i >= 0 && GetVectorDistance(g_SpPos[i], p) < 300.0; k++) i = Spawns_Pick(c);     // somewhere else, not the same corner
+        LogMessage("bot %N stuck for %.1f s at %.0f %.0f %.0f, relocated", c, still, p[0], p[1], p[2]); Stats_Line("I,%d,%.1f,%.0f,%.0f,%.0f,1", c, still, p[0], p[1], p[2]);
+        if (i >= 0) Spawns_Place(c, i);
+        Bots_Spawned(c); return;
+    }
+    if (still >= cvBotIdle.FloatValue && now >= g_BotNextGoal[c]) {
+        g_BotIdle++; Stats_Line("I,%d,%.1f,%.0f,%.0f,%.0f,0", c, still, p[0], p[1], p[2]);
+        Bot_Wander(c); g_BotNextGoal[c] = now + 5.0; return;
+    }
+    if (g_State != ST_LIVE || busy || now < g_BotNextGoal[c]) return;
+    if (still < 2.0 && (g_Large || g_Mode != MODE_TDM) && Human_Underway(c, now)) { g_BotNextGoal[c] = now + 1.0; return; }      // turning round every few seconds is what jams the doors
+    if (g_Mode == MODE_TDM) {                                     // patrol: always towards ground nobody has covered lately; the core first in the large layout
+        if (Human_Plan(c, now)) return;
+        if (!g_PatOwn) { Bot_Seek(c); g_BotNextGoal[c] = now + GetRandomFloat(9.0, 15.0); return; }
+        Bot_Wander(c, g_Large && c % 3 != 0); g_BotNextGoal[c] = now + GetRandomFloat(4.0, 7.0); return;
+    }
+    if (float(c * 37 % 100) >= cvBotObjective.FloatValue * 100.0) return;
+    float goal[3];
+    if (Bot_Goal(c, goal)) { Bot_Go(c, goal); g_BotNextGoal[c] = now + GetRandomFloat(2.5, 4.5); }
 }
 /* A map without a patrol list: spawn points sit in the two bases, so bots would only circle their own. Head for roughly where some enemy is. */
 static void Bot_Seek(int c)

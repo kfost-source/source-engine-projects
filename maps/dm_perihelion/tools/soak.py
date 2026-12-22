@@ -17,7 +17,7 @@ t0 = time.time(); k = 0
 while time.time() - t0 < mins * 60:
     k += 1; end = t0 + k * 60
     p = subprocess.run([probe, pid, f'{max(5, end - time.time() - 2):.0f}'], capture_output=True, text=True).stdout
-    kc, pf = c.cmd('ph_kc'), c.cmd('ph_perf'); hf = f'handles_{port}.txt'; c.cmd(f'sm_dump_handles {hf}'); time.sleep(.3)
+    kc, pf = c.cmd('ph_kc'), c.cmd('ph_perf'); hf = f'handles_{port}.txt'; c.cmd(f'sm_dump_handles {hf}'); time.sleep(.3); c.cmd('ph_perf')          # the dump itself stalls the server: keep it out of the figures
     h = -1
     for q in (f'{SRV}/cstrike/{hf}', f'{SRV}/{hf}', f'{SRV}/cstrike/addons/sourcemod/{hf}'):
         if os.path.exists(q): h = sum('perihelion' in l for l in open(q, errors='replace')); os.remove(q); break

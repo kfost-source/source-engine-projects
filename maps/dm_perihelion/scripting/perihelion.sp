@@ -37,6 +37,7 @@ int g_FrN, g_FrLate, g_FrBad; float g_FrLast, g_FrMax, g_FrSince;   // real time
 #include "perihelion/hud.sp"
 #include "perihelion/vote.sp"
 #include "perihelion/editor.sp"
+#include "perihelion/finale.sp"
 
 public void OnPluginStart()
 {
@@ -87,7 +88,7 @@ public void Ev_Round(Event e, const char[] n, bool nb)
 {
     static const char KILL[][] = {"func_buyzone", "func_bomb_target", "func_hostage_rescue", "hostage_entity", "weapon_c4", "info_bomb_target"};
     for (int k = 0; k < sizeof(KILL); k++) { int x = -1; while ((x = FindEntityByClassname(x, KILL[k])) != -1) RemoveEntity(x); }
-    Killcam_StopAll();
+    Killcam_StopAll(); Finale_Stop();
     if (g_State != ST_WAIT) Match_Begin(); else Gates_Apply();
 }
 void Match_Begin()
@@ -101,7 +102,7 @@ void Match_Begin()
     for (int t = 2; t < 4; t++) { SetTeamScore(t, 0); CS_SetTeamScore(t, 0); g_SpStartNext[t] = 0; }
     for (int i = 0; i < SP_DEATHS; i++) g_DeadAt[i] = 0.0;
     for (int i = 0; i < g_SpN; i++) g_SpReserved[i] = 0.0;
-    g_MatchEnd = now + cvTime.FloatValue; SetState(ST_LIVE); Dom_Start(); Hp_Start();
+    g_MatchEnd = now + cvTime.FloatValue; SetState(ST_LIVE); Sides_Reset(); Dom_Start(); Hp_Start();
     GameRules_SetProp("m_iRoundTime", cvTime.IntValue); GameRules_SetPropFloat("m_fRoundStartTime", now);    // the stock clock shows match time
     Stats_Line("M,%s,%s,%d", MODE_KEY[g_Mode], g_Large ? "large" : "small", n);
     LogMessage("match %d: %s, %s layout, %d players", g_Matches, MODE_KEY[g_Mode], g_Large ? "large" : "small", n);
@@ -120,8 +121,7 @@ void Match_End()
     SetState(ST_END); Killcam_StopAll(); SetServerCvar("bot_stop", 1);
     Stats_Line("E,%d,%d,%d", g_Winner, g_Score[2], g_Score[3]); LogMessage("match over: Lodge %d, Diner %d", g_Score[2], g_Score[3]);
     for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c) && !IsFakeClient(c)) SetEntityFlags(c, GetEntityFlags(c) | FL_ATCONTROLS);
-    int r = FindNamed("logic_relay", "ph_finale"); if (r != -1) AcceptEntityInput(r, "Trigger");
-    Vote_Start();
+    Finale_Start(); Vote_Start();
 }
 void Match_Think(float now)                                           // 10 times a second
 {
@@ -165,13 +165,13 @@ public void OnConfigsExecuted()
 }
 public void OnMapStart()
 {
-    Killcam_MapStart(); Zones_MapStart(); Config_Load();
+    Killcam_MapStart(); Finale_MapStart(); Zones_MapStart(); Config_Load();
     PrecacheSound("buttons/button9.wav"); PrecacheSound("buttons/button10.wav");
     for (int i = 0; i <= MaxClients; i++) g_RespawnAt[i] = g_DiedAt[i] = g_ProtectUntil[i] = 0.0;
     g_State = ST_WAIT; g_StateAt = g_WaitAt = 0.0; g_WaitN = 0; g_Large = false; g_Next01 = g_Next05 = g_Next1 = 0.0;
 }
 public void OnMapEnd() { Killcam_StopAll(); }
-public void OnPluginEnd() { Killcam_StopAll(); SetServerCvar("bot_stop", 0); }
+public void OnPluginEnd() { Killcam_StopAll(); Finale_Stop(); SetServerCvar("bot_stop", 0); }
 public void OnEntityCreated(int ent, const char[] cls) { if (ent > 0) Killcam_EntityCreated(ent, cls); }
 public void OnEntityDestroyed(int ent) { Killcam_EntityDestroyed(ent); }
 public void OnClientPutInServer(int c)
@@ -273,11 +273,11 @@ public void OnGameFrame()
         if (IsPlayerAlive(c)) g_RespawnAt[c] = 0.0;
         else if (GetClientTeam(c) > 1 && g_State != ST_END && g_State != ST_RESTART && ReadyToSpawn(c)) Respawn(c);
     }
-    Stats_Frame();
+    Stats_Frame(); Finale_Frame();
     if (now >= g_Next01) { g_Next01 = now + 0.0999; Match_Think(now); }
     if (now >= g_Next05) { g_Next05 = now + 0.5; Hud_Think(); }
     if (now >= g_Next1) {
-        g_Next1 = now + 1.0; Watchdog(now); Bots_Think(); Stats_Second(); Editor_Second();
+        g_Next1 = now + 1.0; Watchdog(now); if (g_State == ST_LIVE) Sides_Think(now); Bots_Think(); Stats_Second(); Editor_Second();
         if (g_State == ST_LIVE && g_Mode == MODE_DOM) { for (int i = 0; i < g_DomN; i++) Zone_Draw(g_Dom[i], g_Dom[i].nT > 0 && g_Dom[i].nCT > 0); }
         else if (g_State == ST_LIVE && g_Mode == MODE_HP && g_HardN) Zone_Draw(g_Hard[g_HpActive], g_Hard[g_HpActive].nT > 0 && g_Hard[g_HpActive].nCT > 0);
     }

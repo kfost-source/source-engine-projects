@@ -1,0 +1,9 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "perihelion/checker_diner"
+	"$surfaceprop" "tile"
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.18 0.18 0.18]"
+	"$envmapcontrast" ".4"
+	"$envmapsaturation" ".8"
+}

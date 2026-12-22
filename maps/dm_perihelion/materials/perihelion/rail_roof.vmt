@@ -1,0 +1,9 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "perihelion/rail_roof"
+	"$surfaceprop" "metal"
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.1 0.1 0.1]"
+	"$envmapcontrast" ".4"
+	"$envmapsaturation" ".8"
+}

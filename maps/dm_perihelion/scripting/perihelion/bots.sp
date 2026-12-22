@@ -65,9 +65,8 @@ void Bots_Think()
             Bot_Wander(c); g_BotNextGoal[c] = now + 2.0; continue;
         }
         if (g_State != ST_LIVE || busy || now < g_BotNextGoal[c]) continue;
-        if (g_Mode == MODE_TDM) {                                     // large layout: keep the fight centred on the core, the ring feeds it
-            if (g_Large && c % 3 != 0) { Bot_Wander(c, true); g_BotNextGoal[c] = now + GetRandomFloat(7.0, 13.0); }
-            continue;
+        if (g_Mode == MODE_TDM) {                                     // patrol: always towards ground nobody has covered lately; the core first in the large layout
+            Bot_Wander(c, g_Large && c % 3 != 0); g_BotNextGoal[c] = now + GetRandomFloat(5.0, 8.0); continue;
         }
         if (float(c * 37 % 100) >= cvBotObjective.FloatValue * 100.0) continue;
         float goal[3];
@@ -76,11 +75,18 @@ void Bots_Think()
 }
 static void Bot_Wander(int c, bool core = false)
 {
-    for (int k = 0; k < 12 && g_SpN > 0; k++) {
-        int i = GetRandomInt(0, g_SpN - 1);
-        if (Spawns_Active(i) && (!core || g_SpArea[i] == AREA_CORE) && GetVectorDistance(g_SpPos[i], g_BotPos[c]) > 500.0) { Bot_Go(c, g_SpPos[i]); return; }
+    int best = -1, team = GetClientTeam(c); float bs = 1.0e9, now = GetGameTime();
+    for (int k = 0; k < 10 && g_PatN > 0; k++) {
+        int i = GetRandomInt(0, g_PatN - 1);
+        if (g_PatArea[i] == AREA_RING && (core || !g_Large)) continue;
+        float d = GetVectorDistance(g_PatPos[i], g_BotPos[c]); if (d < 350.0) continue;
+        float s = -FloatMin(now - g_PatVisited[i], 40.0) + (d > 1100.0 ? (d - 1100.0) * 0.03 : 0.0), near = 9999.0;
+        for (int o = 1; o <= MaxClients; o++) if (IsClientInGame(o) && IsPlayerAlive(o) && GetClientTeam(o) == 5 - team) { float q[3]; GetClientAbsOrigin(o, q); q[0] -= g_PatPos[i][0]; q[1] -= g_PatPos[i][1]; near = FloatMin(near, SquareRoot(q[0] * q[0] + q[1] * q[1])); }
+        if (near < 800.0) s -= 16.0;                                  // ground the enemy is close to: like following gunfire on the radar
+        if (s < bs) { bs = s; best = i; }
     }
-    if (g_hHunt != null) SDKCall(g_hHunt, c);
+    if (best >= 0) { g_PatVisited[best] = now; Bot_Go(c, g_PatPos[best]); }
+    else if (g_hHunt != null) SDKCall(g_hHunt, c);
 }
 static bool Bot_Goal(int c, float out[3])
 {

@@ -1,0 +1,6 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "perihelion/zone_b"
+	"$surfaceprop" "metal"
+	"$selfillum" "1"
+}

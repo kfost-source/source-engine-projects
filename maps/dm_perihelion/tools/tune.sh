@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tune.sh NAME MATCHES [speed] [match.py args]   bot matches at raised game speed, then the pace report.
 . "$(dirname "${BASH_SOURCE[0]}")/env.sh"; N="$1"; C="$2"; X="${3:-4}"; shift 3 || shift $#
-D="$BUILD/stats"; mkdir -p "$D"; rm -f "$D/$N"_*.csv; R="$REPO/tools/rcon.py"; L="$SRCDS/cstrike/addons/sourcemod/logs/ph_stats.csv"
+D="$BUILD/stats"; mkdir -p "$D"; rm -f "$D/${N}"_*.csv; R="$REPO/tools/rcon.py"; L="$SRCDS/cstrike/addons/sourcemod/logs/ph_stats_${PORT:-27015}.csv"
 python3 "$REPO/tools/match.py" "$@" || exit 1
 "$R" "sv_cheats 1; host_timescale $X" >/dev/null
 for i in $(seq "$C"); do

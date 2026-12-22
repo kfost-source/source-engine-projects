@@ -1,0 +1,9 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "perihelion/terrazzo_lobby"
+	"$surfaceprop" "tile"
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.12 0.12 0.12]"
+	"$envmapcontrast" ".4"
+	"$envmapsaturation" ".8"
+}

@@ -1,0 +1,9 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "perihelion/chrome_band"
+	"$surfaceprop" "metal"
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.55 0.55 0.55]"
+	"$envmapcontrast" ".4"
+	"$envmapsaturation" ".8"
+}

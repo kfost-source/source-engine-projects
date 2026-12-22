@@ -1,0 +1,9 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "perihelion/garage_floor"
+	"$surfaceprop" "concrete"
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.05 0.05 0.05]"
+	"$envmapcontrast" ".4"
+	"$envmapsaturation" ".8"
+}

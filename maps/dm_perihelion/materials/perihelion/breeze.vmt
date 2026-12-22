@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "perihelion/breeze"
+	"$surfaceprop" "concrete"
+	"$alphatest" "1"
+	"$nocull" "1"
+}

@@ -79,13 +79,14 @@ def picker(m): return m if callable(m) else (lambda nr, t=tex(m): t)
 
 
 class Face:
-    __slots__ = ('pts', 'n', 'tex', 'disp')
+    __slots__ = ('pts', 'n', 'tex', 'disp', 'lock')
 
-    def __init__(self, pts, n, t, disp=None):
-        self.pts, self.n, self.tex, self.disp = pts, n, t, disp
+    def __init__(self, pts, n, t, disp=None, lock=None):
+        self.pts, self.n, self.tex, self.disp, self.lock = pts, n, t, disp, lock
 
     def axes(self):
         t, n = self.tex, self.n
+        if self.lock: return self.lock
         if t.align == 'world':
             ax = max(range(3), key=lambda i: abs(n[i]) + (0.001 if i == 2 else 0))
             u, v = {2: ((1, 0, 0), (0, -1, 0)), 0: ((0, 1, 0), (0, 0, -1)), 1: ((1, 0, 0), (0, 0, -1))}[ax]
@@ -130,7 +131,9 @@ class Solid:
         for fc in self.faces:
             pts = [f(p) for p in fc.pts]
             n = norm(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])))
-            s.faces.append(Face(pts, n, fc.tex, fc.disp))
+            u, su, v, sv = fc.axes(); o = f((0, 0, 0)); a, b = sub(f(u), o), sub(f(v), o)          # texture lock
+            lk = (a, su + (dot(fc.pts[0], u) - dot(pts[0], a)) / fc.tex.scale[0], b, sv + (dot(fc.pts[0], v) - dot(pts[0], b)) / fc.tex.scale[1])
+            s.faces.append(Face(pts, n, fc.tex, fc.disp, lk))
         allp = [p for fc in s.faces for p in fc.pts]
         s.lo = tuple(min(p[i] for p in allp) for i in range(3))
         s.hi = tuple(max(p[i] for p in allp) for i in range(3))
@@ -270,9 +273,47 @@ def rotate(solids, center, yaw=0.0, pitch=0.0, roll=0.0):
     return [s.moved(f) for s in solids], f
 
 
+def split(s, ax, at):
+    """Cut a convex solid at an axis plane; returns the parts. Cut faces are nodraw."""
+    if at <= s.lo[ax] + 0.01 or at >= s.hi[ax] - 0.01: return [s]
+    out = []
+    for sg in (1, -1):
+        faces, cap = [], []
+        for f in s.faces:
+            pts, q = [], f.pts
+            for i, p in enumerate(q):
+                r = q[(i + 1) % len(q)]; a, b = (at - p[ax]) * sg, (at - r[ax]) * sg
+                if a >= -EPS: pts.append(p)
+                if (a > EPS and b < -EPS) or (a < -EPS and b > EPS): m = add(p, mul(sub(r, p), a / (a - b))); pts.append(m)
+            u = []
+            for p in pts:
+                if not any(dot(sub(p, k), sub(p, k)) < 1e-6 for k in u): u.append(p)
+            if len(u) >= 3 and not all(abs(p[ax] - at) < 1e-3 for p in u): faces.append(Face(u, f.n, f.tex, None, f.lock))
+            for p in u:
+                if abs(p[ax] - at) < 1e-3 and not any(dot(sub(p, k), sub(p, k)) < 1e-6 for k in cap): cap.append(p)
+        n = tuple(sg if i == ax else 0 for i in range(3)); c = mul(tuple(sum(p[i] for p in cap) for i in range(3)), 1 / len(cap))
+        o = [i for i in range(3) if i != ax]; cap.sort(key=lambda p: math.atan2(p[o[1]] - c[o[1]], p[o[0]] - c[o[0]]))
+        if dot(norm(cross(sub(cap[1], cap[0]), sub(cap[2], cap[0]))), n) < 0: cap.reverse()
+        k = Solid.__new__(Solid); k.faces = faces + [Face(cap, n, NODRAW)]
+        ap = [p for f in k.faces for p in f.pts]; k.lo = tuple(min(p[i] for p in ap) for i in range(3)); k.hi = tuple(max(p[i] for p in ap) for i in range(3)); out.append(k)
+    return out
+
+
+def fitted(s, mat, px=(512, 512), keep=(), lm=16):
+    """Stretch one texture over every face of a box (labels, crates, signs)."""
+    for f in s.faces:
+        if any(dot(f.n, k) > 0.9 for k in keep): continue
+        f.tex = Tex(mat, 1, lm, 'face'); u, _, v, _ = f.axes()
+        w, h = (max(dot(p, a) for p in f.pts) - min(dot(p, a) for p in f.pts) for a in (u, v))
+        f.tex = Tex(mat, (w / px[0], h / px[1]), lm, 'face')
+        # start the texture at the top left corner, not at whichever corner comes first
+        o = f.pts[0]; f.tex.shift = ((dot(o, u) - min(dot(p, u) for p in f.pts)) / f.tex.scale[0], (dot(o, v) - min(dot(p, v) for p in f.pts)) / f.tex.scale[1])
+    return s
+
+
 # ------------------------------------------------------------- displacements
 class Displacement:
-    """Height field on a quad top face. height(x, y) gives the offset above the base plane."""
+    """Height field on a quad face. height(x, y, z) gives the offset along the face normal at that base point."""
 
     def __init__(self, height, power=3, alpha=None):
         self.height, self.power, self.alpha = height, power, alpha
@@ -346,24 +387,21 @@ class Map:
         out.append(f'{t}}}\n')
 
     def _disp(self, f, out, ind):
+        """Rows advance along corner 0 -> 1, columns along 0 -> 3, corners clockwise seen from outside (vbsp's order)."""
         t, d = '\t' * ind, f.disp
         n = (1 << d.power) + 1
-        sp = min(f.pts, key=lambda p: (p[0], p[1]))          # start corner: min x, min y
-        xs = [p[0] for p in f.pts]; ys = [p[1] for p in f.pts]
-        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        cw = f.pts[::-1]; sp = cw[0]
+        lerp = lambda a, b, k: add(a, mul(sub(b, a), k))
         rows_d, rows_a = [], []
-        for r in range(n):                                    # rows advance along x, columns along y
-            dd, aa = [], []
-            for c in range(n):
-                x, y = x0 + (x1 - x0) * r / (n - 1), y0 + (y1 - y0) * c / (n - 1)
-                h = d.height(x, y)
-                dd.append(h)
-                aa.append(d.alpha(x, y) if d.alpha else 0)
-            rows_d.append(dd); rows_a.append(aa)
+        for r in range(n):
+            e0, e1 = lerp(cw[0], cw[1], r / (n - 1)), lerp(cw[3], cw[2], r / (n - 1))
+            P = [lerp(e0, e1, c / (n - 1)) for c in range(n)]
+            rows_d.append([d.height(*q) for q in P]); rows_a.append([d.alpha(*q) if d.alpha else 0 for q in P])
+        nv = vec(f.n); neg = vec(mul(f.n, -1))
         out.append(f'{t}dispinfo\n{t}{{\n{t}\t"power" "{d.power}"\n{t}\t"startposition" "[{vec(sp)}]"\n'
                    f'{t}\t"elevation" "0"\n{t}\t"subdiv" "0"\n')
         out.append(f'{t}\tnormals\n{t}\t{{\n' + ''.join(
-            f'{t}\t\t"row{r}" "{" ".join("0 0 " + ("1" if h >= 0 else "-1") for h in rows_d[r])}"\n' for r in range(n)) + f'{t}\t}}\n')
+            f'{t}\t\t"row{r}" "{" ".join(nv if h >= 0 else neg for h in rows_d[r])}"\n' for r in range(n)) + f'{t}\t}}\n')
         out.append(f'{t}\tdistances\n{t}\t{{\n' + ''.join(
             f'{t}\t\t"row{r}" "{" ".join(num(abs(h)) for h in rows_d[r])}"\n' for r in range(n)) + f'{t}\t}}\n')
         out.append(f'{t}\talphas\n{t}\t{{\n' + ''.join(

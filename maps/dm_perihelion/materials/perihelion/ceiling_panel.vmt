@@ -1,0 +1,5 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "perihelion/ceiling_panel"
+	"$surfaceprop" "ceiling_tile"
+}

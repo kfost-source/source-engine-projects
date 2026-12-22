@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "perihelion/chainlink"
+	"$surfaceprop" "chainlink"
+	"$alphatest" "1"
+	"$nocull" "1"
+}

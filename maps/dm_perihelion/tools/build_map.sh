@@ -15,6 +15,12 @@ case "$MODE" in
   final) step vvis vvis -low -game "$G" "$F"; step vrad vrad -low -both -final -StaticPropLighting -StaticPropPolys -TextureShadows -game "$G" "$F" ;;
   *)     step vvis vvis -low -fast -game "$G" "$F"; step vrad vrad -low -ldr -fast -game "$G" "$F" ;;
 esac
-mkdir -p "$SRCDS/cstrike/maps"; cp "$D/$MAP.bsp" "$SRCDS/cstrike/maps/"
-[ -d "$WORK/client/cstrike" ] && { mkdir -p "$WORK/client/cstrike/maps"; cp "$D/$MAP.bsp" "$WORK/client/cstrike/maps/"; }
+if [ "$MODE" != grey ]; then
+  python3 tools/pack.py "$D/$MAP.vmf" "$D/pack.txt"
+  ( cd "$SDK/bin/x64"; runtool bspzip -game "$G" -addlist "$F.bsp" "$(winpath "$D/pack.txt")" "$F.packed.bsp" ) >"$D/pack.log" 2>&1 || { echo "pack FAILED"; tail -5 "$D/pack.log"; exit 1; }
+  [ -s "$D/$MAP.packed.bsp" ] || { echo "pack wrote nothing"; tail -5 "$D/pack.log"; exit 1; }
+  mv "$D/$MAP.packed.bsp" "$D/$MAP.bsp"
+fi
+# replace by rename, so a running server or client keeps the file it has open
+for d in "$SRCDS" "$WORK/client"; do [ -d "$d/cstrike" ] || continue; mkdir -p "$d/cstrike/maps"; cp "$D/$MAP.bsp" "$d/cstrike/maps/.$MAP.new"; mv "$d/cstrike/maps/.$MAP.new" "$d/cstrike/maps/$MAP.bsp"; done
 ls -la "$D/$MAP.bsp" | awk '{printf "bsp %.1f MB\n", $5/1048576}'

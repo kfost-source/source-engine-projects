@@ -1,0 +1,5 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "perihelion/rail_floor"
+	"$surfaceprop" "metalgrate"
+}

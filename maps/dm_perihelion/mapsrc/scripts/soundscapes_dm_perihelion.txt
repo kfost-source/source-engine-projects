@@ -1,0 +1,241 @@
+// Written by mapsrc/dress.py; every wave is stock content
+"perihelion.plaza"
+{
+	"dsp" "1"
+	"playlooping"
+	{
+		"volume" ".22"
+		"pitch" "100"
+		"wave" "ambient/wind/wasteland_wind.wav"
+	}
+	"playrandom"
+	{
+		"time" "12,28"
+		"volume" ".10,.22"
+		"pitch" "95,105"
+		"position" "random"
+		"soundlevel" "SNDLVL_70dB"
+		"rndwave"
+		{
+			"wave" "ambient/wind/wind_gust_2.wav"
+			"wave" "ambient/wind/wind_gust_8.wav"
+			"wave" "ambient/wind/wind_gust_10.wav"
+		}
+	}
+	"playlooping"
+	{
+		"volume" ".05"
+		"pitch" "80"
+		"wave" "ambient/energy/electric_loop.wav"
+	}
+}
+"perihelion.deck"
+{
+	"dsp" "1"
+	"playlooping"
+	{
+		"volume" ".22"
+		"pitch" "100"
+		"wave" "ambient/wind/wasteland_wind.wav"
+	}
+	"playrandom"
+	{
+		"time" "12,28"
+		"volume" ".10,.22"
+		"pitch" "95,105"
+		"position" "random"
+		"soundlevel" "SNDLVL_70dB"
+		"rndwave"
+		{
+			"wave" "ambient/wind/wind_gust_2.wav"
+			"wave" "ambient/wind/wind_gust_8.wav"
+			"wave" "ambient/wind/wind_gust_10.wav"
+		}
+	}
+	"playrandom"
+	{
+		"time" "9,22"
+		"volume" ".12,.25"
+		"pitch" "95,105"
+		"position" "random"
+		"soundlevel" "SNDLVL_70dB"
+		"rndwave"
+		{
+			"wave" "ambient/levels/canals/windchime2.wav"
+			"wave" "ambient/levels/canals/windchime4.wav"
+			"wave" "ambient/levels/canals/windchime5.wav"
+		}
+	}
+}
+"perihelion.alley"
+{
+	"dsp" "1"
+	"playlooping"
+	{
+		"volume" ".16"
+		"pitch" "100"
+		"wave" "ambient/machines/city_ventpump_loop1.wav"
+	}
+	"playlooping"
+	{
+		"volume" ".10"
+		"pitch" "100"
+		"wave" "ambient/wind/wasteland_wind.wav"
+	}
+}
+"perihelion.lodge"
+{
+	"dsp" "2"
+	"playlooping"
+	{
+		"volume" ".16"
+		"pitch" "100"
+		"wave" "ambient/machines/air_conditioner_loop_1.wav"
+	}
+	"playlooping"
+	{
+		"volume" ".10"
+		"pitch" "100"
+		"wave" "ambient/music/mirame_radio_thru_wall.wav"
+	}
+}
+"perihelion.diner"
+{
+	"dsp" "2"
+	"playlooping"
+	{
+		"volume" ".12"
+		"pitch" "100"
+		"wave" "ambient/machines/60hzhum.wav"
+	}
+	"playlooping"
+	{
+		"volume" ".14"
+		"pitch" "100"
+		"wave" "ambient/music/country_rock_am_radio_loop.wav"
+	}
+}
+"perihelion.kitchen"
+{
+	"dsp" "2"
+	"playlooping"
+	{
+		"volume" ".22"
+		"pitch" "100"
+		"wave" "ambient/machines/60hzhum.wav"
+	}
+	"playlooping"
+	{
+		"volume" ".10"
+		"pitch" "100"
+		"wave" "ambient/machines/city_ventpump_loop1.wav"
+	}
+}
+"perihelion.lounge"
+{
+	"dsp" "2"
+	"playlooping"
+	{
+		"volume" ".12"
+		"pitch" "100"
+		"wave" "ambient/music/piano1.wav"
+	}
+	"playlooping"
+	{
+		"volume" ".08"
+		"pitch" "100"
+		"wave" "ambient/machines/60hzhum.wav"
+	}
+}
+"perihelion.garage"
+{
+	"dsp" "3"
+	"playlooping"
+	{
+		"volume" ".10"
+		"pitch" "100"
+		"wave" "ambient/machines/power_transformer_loop_1.wav"
+	}
+	"playlooping"
+	{
+		"volume" ".10"
+		"pitch" "100"
+		"wave" "ambient/machines/lab_loop1.wav"
+	}
+}
+"perihelion.garden"
+{
+	"dsp" "1"
+	"playlooping"
+	{
+		"volume" ".22"
+		"pitch" "100"
+		"wave" "ambient/wind/wasteland_wind.wav"
+	}
+	"playrandom"
+	{
+		"time" "9,22"
+		"volume" ".12,.25"
+		"pitch" "95,105"
+		"position" "random"
+		"soundlevel" "SNDLVL_70dB"
+		"rndwave"
+		{
+			"wave" "ambient/levels/canals/windchime2.wav"
+			"wave" "ambient/levels/canals/windchime4.wav"
+			"wave" "ambient/levels/canals/windchime5.wav"
+		}
+	}
+	"playrandom"
+	{
+		"time" "5,14"
+		"volume" ".10,.2"
+		"pitch" "95,105"
+		"position" "random"
+		"soundlevel" "SNDLVL_70dB"
+		"rndwave"
+		{
+			"wave" "ambient/animal/cricket_chirp_1.wav"
+		}
+	}
+}
+"perihelion.yard"
+{
+	"dsp" "1"
+	"playlooping"
+	{
+		"volume" ".22"
+		"pitch" "100"
+		"wave" "ambient/wind/wasteland_wind.wav"
+	}
+	"playlooping"
+	{
+		"volume" ".08"
+		"pitch" "100"
+		"wave" "ambient/machines/transformer_loop.wav"
+	}
+}
+"perihelion.ring"
+{
+	"dsp" "1"
+	"playlooping"
+	{
+		"volume" ".30"
+		"pitch" "100"
+		"wave" "ambient/wind/wasteland_wind.wav"
+	}
+	"playrandom"
+	{
+		"time" "12,28"
+		"volume" ".10,.22"
+		"pitch" "95,105"
+		"position" "random"
+		"soundlevel" "SNDLVL_70dB"
+		"rndwave"
+		{
+			"wave" "ambient/wind/wind_gust_2.wav"
+			"wave" "ambient/wind/wind_gust_8.wav"
+			"wave" "ambient/wind/wind_gust_10.wav"
+		}
+	}
+}

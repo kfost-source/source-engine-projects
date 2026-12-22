@@ -66,20 +66,26 @@ static void Cfg_Zones(KeyValues kv, const char[] key, Zone[] z, int &n)
     }
     kv.GoBack();
 }
+static void Patrol_Add(const float p[3], int area) { if (g_PatN < PT_MAX) { g_PatPos[g_PatN] = p; g_PatArea[g_PatN] = area; g_PatVisited[g_PatN++] = 0.0; } }
 void Config_Load()
 {
-    char p[PLATFORM_MAX_PATH]; Cfg_Path(p, sizeof(p)); g_SpN = g_DomN = g_HardN = 0;
+    char p[PLATFORM_MAX_PATH]; Cfg_Path(p, sizeof(p)); g_SpN = g_DomN = g_HardN = g_PatN = 0;
     KeyValues kv = new KeyValues("perihelion");
     if (kv.ImportFromFile(p)) {
         if (kv.JumpToKey("spawns")) {
             if (kv.GotoFirstSubKey()) { do { float v[3]; char a[16]; kv.GetVector("pos", v); kv.GetString("area", a, sizeof(a)); Spawns_Add(v, kv.GetFloat("yaw"), a[0] == 'r' ? AREA_RING : a[0] == 's' ? AREA_START : AREA_CORE, kv.GetNum("team")); } while (kv.GotoNextKey()); kv.GoBack(); }
             kv.GoBack();
         }
+        if (kv.JumpToKey("patrol")) {
+            if (kv.GotoFirstSubKey()) { do { float v[3]; char a[16]; kv.GetVector("pos", v); kv.GetString("area", a, sizeof(a)); Patrol_Add(v, a[0] == 'r' ? AREA_RING : AREA_CORE); } while (kv.GotoNextKey()); kv.GoBack(); }
+            kv.GoBack();
+        }
         Cfg_Zones(kv, "domination", g_Dom, g_DomN); Cfg_Zones(kv, "hardpoint", g_Hard, g_HardN);
     }
     delete kv;
     if (g_SpN == 0) Spawns_FromMap();
-    LogMessage("map config: %d spawn points, %d domination zones, %d hardpoints", g_SpN, g_DomN, g_HardN);
+    if (g_PatN == 0) for (int i = 0; i < g_SpN; i++) if (g_SpArea[i] != AREA_START) Patrol_Add(g_SpPos[i], g_SpArea[i]);   // no list: patrol the spawn points
+    LogMessage("map config: %d spawn points, %d patrol points, %d domination zones, %d hardpoints", g_SpN, g_PatN, g_DomN, g_HardN);
 }
 bool Config_Save()
 {
@@ -87,6 +93,8 @@ bool Config_Save()
     Cfg_Path(p, sizeof(p), true); CreateDirectory(p, 0o755); Cfg_Path(p, sizeof(p));
     KeyValues kv = new KeyValues("perihelion"); kv.JumpToKey("spawns", true);
     for (int i = 0; i < g_SpN; i++) { IntToString(i + 1, s, sizeof(s)); kv.JumpToKey(s, true); kv.SetVector("pos", g_SpPos[i]); kv.SetFloat("yaw", g_SpYaw[i]); kv.SetString("area", A[g_SpArea[i]]); kv.SetNum("team", g_SpTeam[i]); kv.GoBack(); }
+    kv.GoBack(); kv.JumpToKey("patrol", true);
+    for (int i = 0; i < g_PatN; i++) { IntToString(i + 1, s, sizeof(s)); kv.JumpToKey(s, true); kv.SetVector("pos", g_PatPos[i]); kv.SetString("area", A[g_PatArea[i]]); kv.GoBack(); }
     kv.GoBack(); kv.JumpToKey("domination", true);
     for (int i = 0; i < g_DomN; i++) { kv.JumpToKey(g_Dom[i].name, true); float v[3]; v = g_Dom[i].pos; kv.SetVector("pos", v); kv.SetFloat("radius", g_Dom[i].radius); kv.SetFloat("height", g_Dom[i].height); kv.GoBack(); }
     kv.GoBack(); kv.JumpToKey("hardpoint", true);

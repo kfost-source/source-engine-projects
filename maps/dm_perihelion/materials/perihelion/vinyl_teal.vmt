@@ -1,0 +1,9 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "perihelion/vinyl_teal"
+	"$surfaceprop" "cloth"
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[0.08 0.08 0.08]"
+	"$envmapcontrast" ".4"
+	"$envmapsaturation" ".8"
+}

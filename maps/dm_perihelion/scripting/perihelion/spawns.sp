@@ -4,17 +4,52 @@
  * is only traced for the best few candidates, under a per-tick budget, and cached for a moment. */
 #define SP_MAX 256
 #define SP_CAND 10
+#define PT_MAX 96
 #define SP_DEATHS 48
 enum { AREA_CORE, AREA_RING, AREA_START };
 
 int   g_SpN, g_SpArea[SP_MAX], g_SpTeam[SP_MAX];
 float g_SpPos[SP_MAX][3], g_SpYaw[SP_MAX], g_SpReserved[SP_MAX];
+int g_PatN, g_PatArea[PT_MAX]; float g_PatPos[PT_MAX][3], g_PatVisited[PT_MAX];      // where bots go when nothing else calls them
 float g_SpSeenAt[SP_MAX][4]; int g_SpSeen[SP_MAX][4];               // cached sight result per viewing team: 0 none, 1 line of sight, 2 in view
 float g_DeadPos[SP_DEATHS][3], g_DeadAt[SP_DEATHS]; int g_DeadTeam[SP_DEATHS], g_DeadHead;
 int   g_SpTraceTick, g_SpTraces, g_SpStartNext[4];
 int   g_SpPicks, g_SpInView, g_SpFallback;
+float g_SpU[SP_MAX], g_AxisO[2], g_AxisD[2], g_SideAt, g_DeepSince; int g_SideOf[4], g_Flips; bool g_Home[MAXPLAYERS + 1];     // which half each team spawns towards
 ConVar cvSpTraces;
 
+/* The axis runs from one team's starting area to the other's. Each team is steered to spawn on the half it holds. When enough
+ * enemies have pushed deep into that half and stay there, both teams swap halves; the longer a half is held, the smaller the push needed. */
+float Spawns_U(const float p[3]) { float u = (p[0] - g_AxisO[0]) * g_AxisD[0] + (p[1] - g_AxisO[1]) * g_AxisD[1]; return u < -1.0 ? -1.0 : u > 1.0 ? 1.0 : u; }
+void Sides_Reset()
+{
+    float m[4][2]; int n[4];
+    for (int i = 0; i < g_SpN; i++) if (g_SpArea[i] == AREA_START && g_SpTeam[i] > 1) { int t = g_SpTeam[i]; m[t][0] += g_SpPos[i][0]; m[t][1] += g_SpPos[i][1]; n[t]++; }
+    g_AxisD[0] = g_AxisD[1] = 0.0; g_SideOf[2] = -1; g_SideOf[3] = 1; g_SideAt = GetGameTime(); g_DeepSince = 0.0;
+    for (int c = 1; c <= MaxClients; c++) g_Home[c] = false;
+    if (n[2] && n[3]) {
+        float a[2], l; for (int k = 0; k < 2; k++) { m[2][k] /= float(n[2]); m[3][k] /= float(n[3]); g_AxisO[k] = (m[2][k] + m[3][k]) * 0.5; a[k] = (m[3][k] - m[2][k]) * 0.5; l += a[k] * a[k]; }
+        if (l > 1.0) for (int k = 0; k < 2; k++) g_AxisD[k] = a[k] / l;
+    }
+    for (int i = 0; i < g_SpN; i++) g_SpU[i] = Spawns_U(g_SpPos[i]);
+}
+void Sides_Think(float now)                                           // once per second
+{
+    int deep[4], all[4];
+    for (int c = 1; c <= MaxClients; c++) {
+        if (!IsClientInGame(c) || !IsPlayerAlive(c) || GetClientTeam(c) < 2) continue;
+        float p[3]; GetClientAbsOrigin(c, p); int t = GetClientTeam(c); all[t]++;
+        float u = Spawns_U(p) * float(g_SideOf[t]);
+        if (u > 0.05) g_Home[c] = true; else if (u < -0.30 && g_Home[c]) deep[t]++;                 // only those who came across since the last swap
+    }
+    float held = now - g_SideAt, need = held < 15.0 ? 2.0 : held < 32.0 ? 0.34 : held < 48.0 ? 0.25 : 0.12; bool push;
+    for (int t = 2; t < 4; t++) if (deep[t] > 0 && float(deep[t]) >= need * float(all[t])) push = true;
+    if (!push) { g_DeepSince = 0.0; return; }
+    if (g_DeepSince <= 0.0) g_DeepSince = now;
+    if (now - g_DeepSince < 1.9) return;
+    g_SideOf[2] = -g_SideOf[2]; g_SideOf[3] = -g_SideOf[3]; g_SideAt = now; g_DeepSince = 0.0; g_Flips++; for (int c = 1; c <= MaxClients; c++) g_Home[c] = false;
+    Stats_Line("X,%d,%d,%d,%.1f", g_SideOf[2], deep[2], deep[3], held);
+}
 void Spawns_Init() { cvSpTraces = CreateConVar("ph_spawn_traces", "160", "Line of sight traces the spawn picker may use per tick.", 0, true, 16.0); }
 
 void Spawns_Add(const float p[3], float yaw, int area, int team)
@@ -106,6 +141,7 @@ int Spawns_Pick(int c)
             float d = GetVectorDistance(g_SpPos[i], g_DeadPos[k]);
             if (d < 450.0) s -= (g_DeadTeam[k] == team ? 34.0 : -6.0) * (1.0 - age / 7.0) * (1.0 - d / 600.0);
         }
+        s += 34.0 * g_SpU[i] * float(g_SideOf[team]);                                                // towards the half this team holds
         if (g_SpArea[i] == AREA_RING) s -= 12.0;
         s += Mode_SpawnBonus(g_SpPos[i], team);
         idx[n] = i; sc[n++] = s;

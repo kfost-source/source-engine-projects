@@ -1,12 +1,12 @@
-/* Telemetry for tuning and the test report. Off by default; writes logs/ph_stats.csv when ph_stats is 1.
- * M match, S spawn, D death, F first enemy sighting, P position sample, R watchdog rescue, I idle bot, Z/H zones, E end */
+/* Telemetry for tuning and the test report. Off by default; writes logs/ph_stats_<port>.csv when ph_stats is 1.
+ * M match, S spawn, D death, F first enemy sighting, P position sample, R watchdog rescue, I idle bot, Z/H zones, X sides swapped, E end */
 ConVar cvStats;
 File g_StF; float g_StSpawn[MAXPLAYERS + 1]; bool g_StSaw[MAXPLAYERS + 1]; int g_StNext = 1;
-void Stats_Init() { cvStats = CreateConVar("ph_stats", "0", "Write spawn, death and position telemetry to logs/ph_stats.csv."); cvStats.AddChangeHook(Stats_Changed); }
+void Stats_Init() { cvStats = CreateConVar("ph_stats", "0", "Write spawn, death and position telemetry to logs/ph_stats_<port>.csv."); cvStats.AddChangeHook(Stats_Changed); }
 public void Stats_Changed(ConVar c, const char[] a, const char[] b)
 {
     delete g_StF;
-    if (cvStats.BoolValue) { char p[PLATFORM_MAX_PATH]; BuildPath(Path_SM, p, sizeof(p), "logs/ph_stats.csv"); g_StF = OpenFile(p, "w"); }
+    if (cvStats.BoolValue) { char p[PLATFORM_MAX_PATH]; BuildPath(Path_SM, p, sizeof(p), "logs/ph_stats_%d.csv", FindConVar("hostport").IntValue); g_StF = OpenFile(p, "w"); }
 }
 void Stats_Line(const char[] f, any ...)
 {

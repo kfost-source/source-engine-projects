@@ -15,7 +15,7 @@ Zone g_Dom[Z_MAX], g_Hard[Z_MAX];
 int g_DomN, g_HardN, g_Beam, g_Halo;
 ConVar cvZoneLarge;
 
-void Zones_Init() { cvZoneLarge = CreateConVar("ph_zone_large", "1.35", "Zone radius multiplier in the large layout.", 0, true, 1.0, true, 3.0); }
+void Zones_Init() { RegServerCmd("ph_zones", Cmd_Zones, "Show the zones of the current mode."); cvZoneLarge = CreateConVar("ph_zone_large", "1.35", "Zone radius multiplier in the large layout.", 0, true, 1.0, true, 3.0); }
 void Zones_MapStart() { g_Beam = PrecacheModel("sprites/laserbeam.vmt"); g_Halo = PrecacheModel("sprites/halo01.vmt"); }
 float Zone_Radius(Zone z) { return z.radius * (g_Large ? cvZoneLarge.FloatValue : 1.0); }
 bool Zone_Has(Zone z, int c)

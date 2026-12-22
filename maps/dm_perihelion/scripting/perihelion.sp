@@ -19,7 +19,7 @@ char TEAM_NAME[][] = {"", "", "Lodge", "Diner"};
 
 ConVar cvRespawn, cvProtect, cvMode, cvLayout, cvLayoutAt, cvTime, cvInter;
 int g_State, g_Mode, g_Score[4], g_Winner, g_WaitN, g_Rescues, g_Matches;
-bool g_Large;
+bool g_Large, g_Settings;
 float g_MatchEnd, g_StateAt, g_WaitAt, g_Next01, g_Next05, g_Next1;
 float g_RespawnAt[MAXPLAYERS + 1], g_DiedAt[MAXPLAYERS + 1], g_ProtectUntil[MAXPLAYERS + 1];
 int g_PerfN; float g_PerfSum, g_PerfMax;
@@ -53,7 +53,6 @@ public void OnPluginStart()
     RegAdminCmd("ph_start", Cmd_Start, ADMFLAG_CHANGEMAP, "ph_start [tdm|dom|hp] [auto|small|large]: start a new match now.");
     RegAdminCmd("ph_end", Cmd_End, ADMFLAG_CHANGEMAP, "End the current match now.");
     Killcam_Init(); Stats_Init(); Spawns_Init(); Zones_Init(); Tdm_Init(); Dom_Init(); Hp_Init(); Bots_Init(); Loadout_Init(); Hud_Init(); Editor_Init();
-    AutoExecConfig(true, "perihelion");
     HookEvent("player_death", Ev_Death); HookEvent("player_spawn", Ev_Spawn); HookEvent("player_team", Ev_Team);
     HookEvent("round_start", Ev_Round, EventHookMode_PostNoCopy); HookEvent("weapon_fire", Ev_Fire);
     for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c)) { OnClientPutInServer(c); g_DiedAt[c] = GetGameTime(); RequestFrame(NextFrame_Model, GetClientUserId(c)); }
@@ -162,6 +161,8 @@ public void OnConfigsExecuted()
     static const int V[] = {1, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0};
     for (int i = 0; i < sizeof(C); i++) SetServerCvar(C[i], V[i]);
     FindConVar("bot_quota_mode").SetString("normal"); FindConVar("bot_join_team").SetString("any"); FindConVar("bot_chatter").SetString("off");
+    // Once per plugin load, not once per map: a voted mode or an admin's bot count must survive a map change.
+    if (!g_Settings) { g_Settings = true; ServerCommand("exec perihelion.cfg"); ServerExecute(); }
     Bots_Apply();
 }
 public void OnMapStart()
@@ -296,7 +297,7 @@ public Action Cmd_Kc(int a)
     for (int i = 0; i < KC_MAXGHOSTS; i++) { if (g_GhostViewer[i]) g++; if (EntRefToEntIndex(g_GhostEnt[i]) != INVALID_ENT_REFERENCE) made++; }
     for (int c = 1; c <= MaxClients; c++) { seen += g_KcSeen[c]; if (g_Kc[c].active) views++; if (IsClientInGame(c)) { t[GetClientTeam(c)]++; if (IsPlayerAlive(c)) alive++; } }
     PrintToServer("killcams running %d (counter %d), ghosts in use %d, pooled %d, killcams served %d, watchdog rescues %d, edicts %d", views, g_KcActive, g, made, seen, g_Rescues, GetEntityCount());
-    PrintToServer("state %d mode %s layout %s score %d:%d, teams %d v %d (%d alive), spawns %d (in view %d, fallback %d), idle %d, relocated %d, closed nav areas %d", g_State, MODE_KEY[g_Mode], g_Large ? "large" : "small", g_Score[2], g_Score[3], t[2], t[3], alive, g_SpPicks, g_SpInView, g_SpFallback, g_BotIdle, g_BotRelocated, g_NavClosed);
+    PrintToServer("state %d mode %s layout %s score %d:%d, teams %d v %d (%d alive), spawns %d (in view %d, fallback %d), idle %d, relocated %d, closed nav areas %d, settings %d", g_State, MODE_KEY[g_Mode], g_Large ? "large" : "small", g_Score[2], g_Score[3], t[2], t[3], alive, g_SpPicks, g_SpInView, g_SpFallback, g_BotIdle, g_BotRelocated, g_NavClosed, g_Settings);
     return Plugin_Handled;
 }
 public Action Cmd_Perf(int a)

@@ -25,6 +25,7 @@ public void OnPluginStart()
     RegServerCmd("pt_los", Cmd_Los, "pt_los <viewers file> <targets file> <out file>: bullet lines between two point lists (files in the SourceMod data folder)");
     RegServerCmd("pt_blocked", Cmd_Blocked, "pt_blocked: nav areas the engine treats as blocked");
     RegServerCmd("pt_stand", Cmd_Stand, "pt_stand <points file> <out file>: 0 no room, 1 crouching only, 2 standing");
+    RegServerCmd("pt_put", Cmd_Put, "pt_put <team> <n> <x> <y> <z>: n living bots of the team stand there, the rest of the team is parked at its first position of the match");
     RegServerCmd("pt_give", Cmd_Give, "pt_give <userid> <weapon>");
 }
 int Human() { for (int i = 1; i <= MaxClients; i++) if (IsClientInGame(i) && !IsFakeClient(i)) return i; return 0; }
@@ -191,4 +192,17 @@ public Action Cmd_Stand(int a)                                        // the hul
         o.WriteLine("%d %.0f %.0f %.0f", r, g[0], g[1], g[2]);
     }
     delete o; delete A; return Plugin_Handled;
+}
+
+float g_Park[MAXPLAYERS + 1][3]; bool g_Parked[MAXPLAYERS + 1];
+public Action Cmd_Put(int a)
+{
+    char x[16]; float p[3], q[3]; GetCmdArg(1, x, 16); int team = StringToInt(x); GetCmdArg(2, x, 16); int n = StringToInt(x), k; for (int i = 0; i < 3; i++) { GetCmdArg(3 + i, x, 16); p[i] = StringToFloat(x); }
+    for (int c = 1; c <= MaxClients; c++) {
+        if (!IsClientInGame(c) || !IsFakeClient(c) || !IsPlayerAlive(c) || GetClientTeam(c) != team) continue;
+        if (!g_Parked[c]) { GetClientAbsOrigin(c, g_Park[c]); g_Parked[c] = true; }
+        if (k < n) { q = p; q[0] += Cosine(1.57 * k) * 44.0 * (team == 2 ? 1.0 : 2.0); q[1] += Sine(1.57 * k) * 44.0 * (team == 2 ? 1.0 : 2.0); q[2] += 2.0; k++; } else q = g_Park[c];
+        TeleportEntity(c, q, NULL_VECTOR, view_as<float>({0.0, 0.0, 0.0}));
+    }
+    PrintToServer("put %d", k); return Plugin_Handled;
 }

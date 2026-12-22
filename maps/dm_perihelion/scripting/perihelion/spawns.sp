@@ -42,7 +42,7 @@ void Sides_Think(float now)                                           // once pe
         float u = Spawns_U(p) * float(g_SideOf[t]);
         if (u > 0.05) g_Home[c] = true; else if (u < -0.30 && g_Home[c]) deep[t]++;                 // only those who came across since the last swap
     }
-    float held = now - g_SideAt, need = held < 15.0 ? 2.0 : held < 32.0 ? 0.34 : held < 48.0 ? 0.25 : 0.12; bool push;
+    float held = now - g_SideAt, need = held < 15.0 ? 2.0 : held < 26.0 ? 0.34 : held < 38.0 ? 0.25 : 0.12; bool push;
     for (int t = 2; t < 4; t++) if (deep[t] > 0 && float(deep[t]) >= need * float(all[t])) push = true;
     if (!push) { g_DeepSince = 0.0; return; }
     if (g_DeepSince <= 0.0) g_DeepSince = now;

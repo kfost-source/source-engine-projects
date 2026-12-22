@@ -2,7 +2,7 @@
 ConVar cvBots, cvBotSkill, cvBotFill, cvBotObjective, cvBotIdle;
 Handle g_hMoveTo, g_hHunt, g_hAttacking;
 float g_BotPos[MAXPLAYERS + 1][3], g_BotStill[MAXPLAYERS + 1], g_BotNextGoal[MAXPLAYERS + 1];
-int g_BotIdle, g_BotRelocated;
+int g_BotIdle, g_BotRelocated; ConVar g_hBotStop;
 Address g_NavAreas; int g_oNavCount, g_oNavCenter, g_oNavCleared, g_NavClosed; float g_NavNext; bool g_HasCore; float g_CoreLo[2], g_CoreHi[2];     // core rectangle from the map config
 
 void Bots_Init()
@@ -11,7 +11,8 @@ void Bots_Init()
     cvBotSkill = CreateConVar("ph_bot_difficulty", "2", "0 easy, 1 normal, 2 hard, 3 expert.", 0, true, 0.0, true, 3.0);
     cvBotFill = CreateConVar("ph_bot_fill", "0", "1: ph_bots counts everyone, so bots leave as humans join.", 0, true, 0.0, true, 1.0);
     cvBotObjective = CreateConVar("ph_bot_objective", "0.7", "Share of bots that go for the zones in objective modes.", 0, true, 0.0, true, 1.0);
-    cvBotIdle = CreateConVar("ph_bot_idle", "5.0", "Seconds a bot may stand still out of combat before it is sent somewhere.", 0, true, 2.0);
+    g_hBotStop = FindConVar("bot_stop");
+    cvBotIdle = CreateConVar("ph_bot_idle", "4.0", "Seconds a bot may stand still out of combat before it is sent somewhere.", 0, true, 2.0);
     cvBots.AddChangeHook(Bots_Changed); cvBotSkill.AddChangeHook(Bots_Changed); cvBotFill.AddChangeHook(Bots_Changed);
     RegAdminCmd("ph_setbots", Cmd_SetBots, ADMFLAG_CONFIG, "ph_setbots <0-50> [difficulty 0-3] [fill 0|1]");
     GameData gd = new GameData("perihelion.games");
@@ -70,13 +71,13 @@ void Bots_Think()
     for (int c = 1; c <= MaxClients; c++) {
         if (!IsClientInGame(c) || !IsFakeClient(c) || !IsPlayerAlive(c)) continue;
         float p[3]; GetClientAbsOrigin(c, p);
-        if (g_State == ST_END || g_State == ST_RESTART) { g_BotPos[c] = p; g_BotStill[c] = now; continue; }     // frozen on purpose
+        if (g_State == ST_END || g_State == ST_RESTART || g_hBotStop.BoolValue) { g_BotPos[c] = p; g_BotStill[c] = now; continue; }     // frozen on purpose
         bool busy = Bot_Attacking(c);
         float dx = p[0] - g_BotPos[c][0], dy = p[1] - g_BotPos[c][1];                                  // hopping or shuffling on one spot counts as still
         if (busy || dx * dx + dy * dy > 110.0 * 110.0 || FloatAbs(p[2] - g_BotPos[c][2]) > 120.0) { g_BotPos[c] = p; g_BotStill[c] = now; }
         float still = now - g_BotStill[c];
-        if (still >= 9.0) {                                           // did not react to being sent: move it
-            g_BotRelocated++; int i = Spawns_Pick(c);
+        if (still >= 8.0) {                                           // did not react to being sent: move it
+            g_BotRelocated++; int i = Spawns_Pick(c); for (int k = 0; k < 4 && i >= 0 && GetVectorDistance(g_SpPos[i], p) < 300.0; k++) i = Spawns_Pick(c);     // somewhere else, not the same corner
             LogMessage("bot %N stuck for %.1f s at %.0f %.0f %.0f, relocated", c, still, p[0], p[1], p[2]); Stats_Line("I,%d,%.1f,%.0f,%.0f,%.0f,1", c, still, p[0], p[1], p[2]);
             if (i >= 0) Spawns_Place(c, i);
             Bots_Spawned(c); continue;

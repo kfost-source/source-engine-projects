@@ -1,0 +1,107 @@
+# dm_perihelion
+
+An original close-quarters map for Counter-Strike: Source and a server-side arcade mod to play on it.
+A faded space-age roadside stop at golden hour: the Perihelion motor lodge and the Apogee diner overlook a sunken plaza with a stalled monorail car across the middle.
+
+Continuous play with 3 second respawns, a killcam from the killer's own view, a loadout menu, bots that never stop playing, and three modes: Team Deathmatch, Domination and Hardpoint.
+Players need nothing but the map, which the server sends them. Nothing on the client is changed.
+
+> **In development.** The layout, finish, plugin and bots are playable and under test. The final light compile, baked reflections, the long 50-bot runs and the full test record are not done yet, so expect changes.
+
+## Quick start
+
+| To do this | Run |
+|---|---|
+| Build everything from source into `dist/` | `./build.sh` (final light; `--fast` for a quick look) |
+| Copy it to the test server | `./deploy.sh` |
+| Copy it to another server | `./deploy.sh /path/to/server/cstrike` |
+| Copy the finished map into your own game | `./deploy.sh --client` |
+| Start 6v6 Team Deathmatch | `./launch.sh tdm` |
+| Start 6v6 Domination | `./launch.sh dom` |
+| Start 6v6 Hardpoint | `./launch.sh hp` |
+| Start the 50-bot match | `./launch.sh 50bots` |
+| Stop | `./launch.sh stop` |
+
+Add `--client` to a launch command to open a windowed test client that joins by itself. It runs from its own folder, so your game's settings stay as they are.
+
+## Installing on a server
+
+1. A Counter-Strike: Source dedicated server (app 232330) with MetaMod:Source and SourceMod 1.12. Use the 32-bit server: the plugin reads three nav mesh offsets that were checked only there, and SourceMod's fast code generator is 32-bit.
+2. `./deploy.sh /path/to/server/cstrike`, or copy the contents of `dist/cstrike` over the server's `cstrike` folder.
+3. Start it with `-maxplayers 64 +map dm_perihelion`. Test servers here run with `-insecure +sv_lan 1`.
+
+The plugin works on any map. Without a config for the map it uses the map's own spawn points and plays Team Deathmatch; add zones with the editor to get the other modes.
+
+## Joining
+
+Open the game's console and type `connect <server address>:27015`. `./launch.sh` prints the line to use.
+On the same computer use the network address it prints, not `127.0.0.1`: this build of the engine ignores packets from there.
+
+In the game: `!guns` (or `sm_guns` in the console) opens the loadout menu, and `+use` skips the killcam. Skipping never shortens the 3 seconds.
+
+## Admin commands
+
+| Command | What it does |
+|---|---|
+| `ph_start [tdm\|dom\|hp] [auto\|small\|large]` | start a new match now |
+| `ph_end` | end the match, with the finale and the vote |
+| `ph_setbots <0-50> [difficulty 0-3] [fill 0\|1]` | number of bots. With fill on, a bot leaves for every person who joins |
+| `ph_edit` | the spawn and zone editor |
+| `ph_kc`, `ph_perf`, `ph_zones` | state, timing and zones, in the server console |
+
+## Spawn and zone editor
+
+Give yourself admin rights with the *config* flag, join a team and type `ph_edit` in the console. Stand where the point should be, look the way players should face, and pick an entry: add a core, ring or team start point, place or resize a Domination zone or a Hardpoint, remove the nearest point, or save.
+Saving writes `addons/sourcemod/configs/perihelion/<map>.cfg`. For this map `mapsrc/generate.py` writes that file too, so move lasting changes into the generator.
+
+## Settings
+
+`cfg/perihelion.cfg` runs once when the server starts. Changes made later, by an admin or a vote, stay until the server stops.
+
+| Cvar | Default | Meaning |
+|---|---|---|
+| `ph_respawn` | 3.0 | Seconds from death to respawn, for humans and bots. |
+| `ph_protect` | 1.5 | Seconds of spawn protection. Firing ends it early. |
+| `ph_mode` | tdm | Mode for the next match: tdm, dom or hp. |
+| `ph_layout` | auto | Map layout for the next match: auto, small or large. |
+| `ph_layout_players` | 20 | auto: use the large layout above this many players. |
+| `ph_time` | 600 | Match length in seconds. |
+| `ph_intermission` | 16 | Seconds between matches, with the vote and the monorail finale. |
+| `ph_bots` | 0 | Bots to keep on the server, 0 to 50. |
+| `ph_bot_difficulty` | 2 | 0 easy, 1 normal, 2 hard, 3 expert. |
+| `ph_bot_fill` | 0 | 1: ph_bots counts everyone, so bots leave as humans join. |
+| `ph_bot_objective` | 0.7 | Share of bots that go for the zones in objective modes. |
+| `ph_bot_idle` | 4.0 | Seconds a bot may stand still out of combat before it is sent somewhere. |
+| `ph_killcam` | 1 | Show killcams to human players. |
+| `ph_killcam_lead` | 2.5 | Seconds of play before the kill that a killcam shows. |
+| `ph_killcam_tail` | 0.8 | Most seconds a killcam holds the final view after the kill. A respawn always ends it. |
+| `ph_killcam_ghosts` | 28 | Most ghost players that may exist at once, over all killcams. |
+| `ph_killcam_ghosts_per_view` | 7 | Most ghost players in one killcam. |
+| `ph_killcam_gun_x` | -13.0 | Forward offset of the first-person weapon in a killcam. |
+| `ph_killcam_gun_z` | -1.0 | Vertical offset of the first-person weapon in a killcam. |
+| `ph_dom_limit` | 200 | Points to win Domination. |
+| `ph_dom_capture` | 10.0 | Seconds for one player to capture a neutral zone. |
+| `ph_dom_neutralise` | 6.0 | Seconds for one player to neutralise an enemy zone. |
+| `ph_dom_rate` | 5.0 | Seconds between points for each owned zone. |
+| `ph_dom_boost` | 0.5 | Extra capture speed for each additional teammate. |
+| `ph_dom_boost_max` | 2.0 | Highest capture speed multiplier. |
+| `ph_hp_limit` | 250 | Points to win Hardpoint. |
+| `ph_hp_rotate` | 60.0 | Seconds each hardpoint stays active. |
+| `ph_tdm_limit` | 75 | Kills to win Team Deathmatch in the small layout. |
+| `ph_tdm_limit_large` | 250 | Kills to win Team Deathmatch in the large layout. |
+| `ph_spawn_traces` | 160 | Line of sight traces the spawn picker may use per tick. |
+| `ph_stats` | 0 | Write spawn, death and position telemetry to logs/ph_stats_<port>.csv. |
+| `ph_zone_large` | 1.35 | Zone radius multiplier in the large layout. |
+
+## How it is made
+
+| Folder | Contents |
+|---|---|
+| `mapsrc/` | `generate.py` (layout, every size is a number near the top or in its function), `dress.py` (finish, signs, props, light), texture, sky and radar scripts, nav mesh |
+| `materials/` | authored textures, written by the scripts |
+| `scripting/` | the plugin, one file per part, and test plugins in `dev/` |
+| `configs/` | settings, modes, spawns and zones, bot roster |
+| `tools/` | compile, server, client, test and measuring scripts |
+| `docs/TESTING.md` | every test with its measured result |
+
+`build/map/dm_perihelion.vmf` opens in Hammer. `tools/env.sh` holds the paths to the game, the compile tools and Proton.

@@ -369,7 +369,11 @@ def diner():
     M.add(wall('x', KY0, KY0 + 16, GX0 + 16, GX1, 0, UCEIL, mats(gw), [(190, 290, 0, 104), (366, 430, 0, DOOR)]))
     M.add(box(GX0, KY0, UCEIL, GX1, KY1, ROOF, mats(gw, top=P['roof'])))
     M.add(box(GX0 + 16, KY0 + 16, CEIL, GX1, -480, FF, fm), box(360, -480, CEIL, GX1, KY1 - 16, FF, fm))
-    rail(GX0 + 16, -484, 300, -480, FF); rail(360, -384, 364, KY1 - 16, FF)
+    rail(GX0 + 16, -484, 300, -480, FF); rail(360, -384, 364, -228, FF); rail(360, -192, 364, KY1 - 16, FF)
+    # ladder up to the loft edge, through a gap in the parapet
+    lm_ = P['step'] if GREY else R('hazard')
+    M.detail(*[box(355, y, 0, 359, y + 3, FF, lm_) for y in (-226, -197)], *[box(356, -223, z, 358, -197, z + 2, lm_) for z in range(10, FF - 6, 14)])
+    M.add(box(351, -226, 0, 360, -194, FF + 4, 'TOOLS/TOOLSINVISIBLELADDER'))
     # catwalk from the loft to the lounge
     M.add(box(366, KY1, CEIL, KX0, -176, FF, fm)); rail(366, KY1, 370, -200, FF)
     # breakable shutter to the alley and the two-stage lift
@@ -392,7 +396,8 @@ CAR_POS, CAR_ANG = (0, 0, -44), (3.0, 125.0, -4.0)       # pitch, yaw, roll
 def car_solids():
     m = P['car']
     L, W = 250, 56
-    out = [box(-L, -W, 0, L, W, 8, m), box(-L, -W, 104, L, W, 112, m)]
+    fl, ce = (m, m) if GREY else (mats(m, top=R('rail_floor')), mats(m, bottom=R('trim_cream')))
+    out = [box(-L, -W, 0, L, W, 8, fl), box(-L, -W, 104, L, W, 112, ce)]
     wins = [(a, a + 72, 48, 90) for a in (-222, -132, 60, 150)]
     for s in (-1, 1):
         out += wall('x', s * W, s * (W - 6), -L, L, 8, 104, m, [(-44, 44, 8, 100)] + wins)
@@ -406,6 +411,8 @@ def monorail():
     r, f = rotate([s.moved(lambda p: add(p, CAR_POS)) for s in car_solids()], CAR_POS, CAR_ANG[1], CAR_ANG[0], CAR_ANG[2])
     M.ent('func_brush', CAR_POS, solids=r, targetname='ph_car_fallen', vrad_brush_cast_shadows='1', Solidity='0', disableshadows='0')
     at = lambda x, y, z=0: f(add((x, y, z), CAR_POS))
+    if not GREY:
+        for x in (-140, 140): M.ent('light', at(x, 0, 90), _light='255 206 150 70')                      # emergency lamps, still on
     # rubble ramps up to the raised end and the two side doors
     for (x, y), (ox, oy), wd in (((-250, 0), (-330, 0), 84), ((250, 0), (320, 0), 84), ((0, 56), (0, 116), 84), ((0, -56), (0, -116), 84)):
         a, b = at(x, y, 8), at(ox, oy)
@@ -583,9 +590,9 @@ RING_SPAWNS += [(x, y, 270) for x, y in ((-700, 880), (-340, 1180), (-300, 880),
 RING_SPAWNS += [(x, y, 90) for x, y in ((-1000, -880), (-650, -870), (-330, -870), (300, -870), (480, -880))]
 RING_SPAWNS += [(x, y, 90, -48) for x, y in ((-1050, -1150), (-360, -1150), (60, -1150), (640, -1150))]
 PATROL = [  # bots are sent here between fights; the mix sets how the lanes share traffic
-    (-180, 650, DECK), (60, 640, DECK), (330, 690, DECK), (600, 700, DECK), (860, 480, DECK), (900, 620, DECK), (180, 480, DECK), (720, 480, DECK), (400, 560, 0), (560, 560, PLAZA), (-100, 480, DECK), (-60, 540, DECK), (250, 690, DECK), (400, 690, DECK), (800, 690, DECK), (940, 700, DECK), (690, 470, DECK), (-300, 660, 32), (820, 380, 24),
-    (-100, -330, PLAZA), (100, 330, PLAZA), (-110, 130, PLAZA), (120, -160, PLAZA), (0, 0, -34), (-280, 110, 0), (270, -150, 0),
-    (-200, -650, 0), (60, -660, 0), (-600, -500, 0), (160, -620, 0), (-420, -560, 0), (520, -650, 0), (-880, -640, 0), (330, -660, 0),
+    (-180, 650, DECK), (60, 640, DECK), (480, 700, DECK), (150, 700, DECK), (330, 690, DECK), (600, 700, DECK), (860, 480, DECK), (900, 620, DECK), (180, 480, DECK), (720, 480, DECK), (400, 560, 0), (560, 560, PLAZA), (-100, 480, DECK), (-60, 540, DECK), (250, 690, DECK), (400, 690, DECK), (800, 690, DECK), (940, 700, DECK), (690, 470, DECK), (-300, 660, 32), (820, 380, 24),
+    (-100, -330, PLAZA), (100, 330, PLAZA), (-110, 130, PLAZA), (-280, 110, 0), (270, -150, 0),
+    (-200, -650, 0), (60, -660, 0), (-600, -500, 0), (160, -620, 0), (-420, -560, 0), (520, -650, 0), (-800, -520, 0), (-60, -560, 0), (-880, -640, 0), (330, -660, 0),
     (-470, 60, FF), (490, 20, FF), (300, -430, 0), (-280, 450, 0)]
 START_T = [(-960 + 72 * i, -70 + 78 * j, 0) for j in range(8) for i in range(4)]
 START_CT = [(960 - 72 * i, 70 - 78 * j, 180) for j in range(8) for i in range(4)]
@@ -596,7 +603,7 @@ HARD = [('Monorail', 0, 0, PLAZA), ('Diner', DC[0], DC[1], 0), ('Pool deck', 60,
 def entities():
     for cls, L in (('info_player_terrorist', START_T), ('info_player_counterterrorist', START_CT)):
         for x, y, a in L: M.ent(cls, (x, y, 2), (0, a, 0))
-    M.ent('light_environment', (0, 0, 700), (0, 215, 0), pitch='-27', _light='255 190 122 760', _ambient='150 160 200 290',
+    M.ent('light_environment', (0, 0, 700), (0, 215, 0), pitch='-27', _light='255 190 122 760', _ambient='156 162 198 340',
           _lightHDR='-1 -1 -1 1', _lightscaleHDR='1', _ambientHDR='-1 -1 -1 1', _AmbientScaleHDR='1', SunSpreadAngle='2')
     M.ent('shadow_control', (0, 0, 690), (24, 215, 0), color='92 88 104', distance='90')
     M.ent('env_tonemap_controller', (0, 0, 680), targetname='tonemap')

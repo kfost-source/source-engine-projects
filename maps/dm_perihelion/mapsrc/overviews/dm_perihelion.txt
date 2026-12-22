@@ -1,0 +1,11 @@
+// Radar overview for dm_perihelion, written by mapsrc/make_overview.py
+
+"dm_perihelion"
+{
+	"material"	"overviews/dm_perihelion"
+	"pos_x"		"-1740"
+	"pos_y"		"1740"
+	"scale"		"3.4"
+	"rotate"	"0"
+	"zoom"		"1.0"
+}

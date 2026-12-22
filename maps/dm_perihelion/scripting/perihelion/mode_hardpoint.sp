@@ -27,3 +27,11 @@ void Hp_Think()
     g_Hard[g_HpActive].owner = (t > 0) == (ct > 0) ? 0 : t > 0 ? 2 : 3;
     if (now >= g_HpNextScore) { g_HpNextScore += 1.0; if (g_Hard[g_HpActive].owner) Match_Score(g_Hard[g_HpActive].owner, 1); }
 }
+/* Server console view of either objective mode, used by tools/modetest.py. */
+public Action Cmd_Zones(int a)
+{
+    PrintToServer("mode %s state %d time %.2f left %.1f score %d:%d", MODE_KEY[g_Mode], g_State, GetGameTime(), g_MatchEnd - GetGameTime(), g_Score[2], g_Score[3]);
+    if (g_Mode == MODE_DOM) for (int i = 0; i < g_DomN; i++) PrintToServer("zone %s owner %d capper %d prog %.3f in %d:%d radius %.0f", g_Dom[i].name, g_Dom[i].owner, g_Dom[i].capper, g_Dom[i].prog, g_Dom[i].nT, g_Dom[i].nCT, Zone_Radius(g_Dom[i]));
+    if (g_Mode == MODE_HP && g_HardN) PrintToServer("active %d %s owner %d in %d:%d radius %.0f moves in %.1f", g_HpActive, g_Hard[g_HpActive].name, g_Hard[g_HpActive].owner, g_Hard[g_HpActive].nT, g_Hard[g_HpActive].nCT, Zone_Radius(g_Hard[g_HpActive]), g_HpUntil - GetGameTime());
+    return Plugin_Handled;
+}

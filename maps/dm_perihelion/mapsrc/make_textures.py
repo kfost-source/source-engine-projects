@@ -108,7 +108,7 @@ for k in range(0, 512, 64):
 save('panel_walnut', im, 'wood_panel')
 # ---- ground
 im = dirt(base('sand', big=.45, mid=.4, fine=.8, seed=71), 72, 'rust', .35, 5); im = shade(im, grain(512, 50), .5); save('sand', im, 'sand')
-im = base((118, 108, 112), big=.4, mid=.35, fine=1.0, seed=73); im = shade(fade(im, 74, 'sand', 9, 185, .3), grain(512, 60), .5); save('asphalt', im, 'concrete')
+im = base((122, 111, 112), big=.12, mid=.2, fine=1.1, seed=73); im = shade(fade(im, 74, 'sand', 9, 200, .14), grain(512, 60), .55); save('asphalt', im, 'concrete')
 im = base('cream', 1024, .3, .25, .5, 75); d = ImageDraw.Draw(im)
 for a in range(2):
     for b in range(2):

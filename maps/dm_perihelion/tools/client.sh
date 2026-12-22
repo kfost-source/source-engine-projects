@@ -16,7 +16,7 @@ setup(){
   cp -f "$CSS_CLIENT/cstrike_linux64" "$CL/"; echo 240 > "$CL/steam_appid.txt"
   for f in "$CSS_CLIENT"/cstrike/cstrike_pak*.vpk "$CSS_CLIENT"/cstrike/bin "$CSS_CLIENT"/cstrike/resource "$CSS_CLIENT"/cstrike/media; do ln -sfn "$f" "$CL/cstrike/$(basename "$f")"; done
   cp -f "$CSS_CLIENT"/cstrike/{gameinfo.txt,steam.inf} "$CL/cstrike/"
-  for f in "$CSS_CLIENT"/cstrike/maps/*.bsp; do case "$(basename "$f")" in own_map*) ;; *) ln -sfn "$f" "$CL/cstrike/maps/$(basename "$f")";; esac; done
+  for f in "$CSS_CLIENT"/cstrike/maps/*.bsp; do [ "$(basename "$f")" = "$MAP.bsp" ] || ln -sfn "$f" "$CL/cstrike/maps/$(basename "$f")"; done
   cp -n "$CSS_CLIENT/cstrike/cfg/config_default.cfg" "$CL/cstrike/cfg/" 2>/dev/null
   ( umask 077; echo "rcon_password \"$(cat "$REPO/tools/.rcon_pw")\"" > "$CL/cstrike/cfg/rcon_local.cfg" )
 }
